@@ -143,16 +143,24 @@ When the receiving agent actually needs to edit `verifySessionToken`, it calls t
 
 Measured on Apple M2 Pro (`darwin-arm64`, Node `v25.9.0`, `/usr/bin/time -l` median of 5 runs, OpenAI `o200k_base` BPE tokenizer) on a polyglot JS/TS/Python/JSON repository (`87,460` total tokens / `70,682` code-only tokens, containing an inline test secret and an untrusted prompt-injection comment):
 
-| Tool / Architecture Category | Install Footprint (Deps) | Median Time | Peak RSS | Output (`o200k_base`) | Reduction | Reversible Bodies (`rehydrate`) | Secret / Injection Defense |
+| Tool (Anonymized) | Install Footprint (Deps) | Median Time | Peak RSS | Output (`o200k_base`) | Reduction | Reversible Bodies (`rehydrate`) | Secret / Injection Defense |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Vicem v1.3.0 (`diet` — Task Baton + Hot-Expand)** | **0.47 MB (`0`)** | **133 ms** | **55 MB** | **1,051 tok** | **-98.8%** | **Yes (active fn inline, 0 RPC)** | **Redacted / Defanged** |
-| **Vicem v1.3.0 (`vicem map` — Whole-Repo Map)** | **0.47 MB (`0`)** | **161 ms** | **77 MB** | **8,678 tok** | **-90.1%** | **Yes (221 symbols via MCP)** | **Redacted / Defanged** |
-| **Vicem v1.3.0 (`--compact-all` Full Baton)** | **0.47 MB (`0`)** | **219 ms** | **77 MB** | **9,721 tok** | **-88.9%** | **Yes (221 symbols via MCP)** | **Redacted / Defanged** |
-| Tree-sitter WASM Repo Packer (`--compress`, Full) | ~102 MB (`84`) | 333 ms | 208 MB | 18,587 tok | -78.7% | No (one-way deletion) | Secrets only / Injection leaked |
-| Tree-sitter WASM Repo Packer (`--compress`, Code-Only) | ~102 MB (`84`) | 331 ms | 207 MB | 9,844 tok | -86.1%* | No (one-way deletion) | Secrets only / Injection leaked |
-| Standard XML Repo Packer (Default) | ~102 MB (`84`) | 274 ms | 164 MB | 79,934 tok | -8.6% | Full raw dump | Leaked / Leaked |
-| Python Repo Ingestor | ~25 MB | 419 ms | 145 MB | 79,650 tok | -8.9% | Full raw dump | Leaked / Leaked |
-| Raw File Concatenator | ~0.2 MB | 36 ms | 18 MB | 87,537 tok | 0% | Full raw dump | Leaked / Leaked |
+| **Vicem v1.4.0 (`diet` — Task Baton + Hot-Expand)** | **0.47 MB (`0`)** | **133 ms** | **55 MB** | **1,051 tok** | **-98.8%** | **Yes (active fn inline, 0 RPC)** | **Redacted / Defanged** |
+| **Vicem v1.4.0 (`vicem map` — Whole-Repo Map)** | **0.47 MB (`0`)** | **161 ms** | **77 MB** | **8,678 tok** | **-90.1%** | **Yes (221 symbols via MCP)** | **Redacted / Defanged** |
+| **Vicem v1.4.0 (`--compact-all` Full Baton)** | **0.47 MB (`0`)** | **219 ms** | **77 MB** | **9,721 tok** | **-88.9%** | **Yes (221 symbols via MCP)** | **Redacted / Defanged** |
+| Tool A (AST Packer, `--compress` Full) | ~102 MB (`84`) | 333 ms | 208 MB | 18,587 tok | -78.7% | No (one-way deletion) | Secrets only / Injection leaked |
+| Tool A (AST Packer, `--compress` Code-Only) | ~102 MB (`84`) | 331 ms | 207 MB | 9,844 tok | -86.1%* | No (one-way deletion) | Secrets only / Injection leaked |
+| Tool B (Python Repo Ingestor) | ~25 MB | 419 ms | 145 MB | 79,650 tok | -8.9% | Full raw dump | Leaked / Leaked |
+| Tool C (XML Repo Packer, Default) | ~102 MB (`84`) | 274 ms | 164 MB | 79,934 tok | -8.6% | Full raw dump | Leaked / Leaked |
+| Baseline (Raw File Concatenator) | ~0.2 MB | 36 ms | 18 MB | 87,537 tok | 0% | Full raw dump | Leaked / Leaked |
+
+```mermaid
+xychart-beta
+    title "Output Tokens on 87.5k-Token Repo (Lower is Better)"
+    x-axis ["Vicem diet", "Vicem map", "Tool A (AST)", "Tool B (Py)", "Tool C (XML)", "Baseline"]
+    y-axis "Tokens (o200k_base)" 0 --> 90000
+    bar [1051, 8678, 18587, 79650, 79934, 87537]
+```
 
 <sub>*Code-only comparison (`70,682` raw code tokens, excluding JSON fixtures): `vicem map` produces **8,583 tok (-87.9%)** in **160 ms** while keeping all 221 elided functions restorable on demand via `vicem_rehydrate`. See [`docs/BENCHMARK.md`](./docs/BENCHMARK.md) for the reproducible `CHR`/`NTR` evaluation and break-even curve.</sub>
 

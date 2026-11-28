@@ -21,9 +21,9 @@ Measured on Node `v25.9.0` (`darwin-arm64`) across a 134-symbol polyglot workspa
 | Scenario | Workload | Raw Context | Baton + All Rehydrate RPCs | Rehydrated Symbols | Skeleton Cache Hit Rate | Net Effective Savings (NTR) | Avg RPC Latency |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`S0-HotFix`** | Active Diff/Error Bugfix (Hot-Expanded, 0 RPCs) | 71.4k | 5.4k | 0 / 133 (0 RPCs) | **100%** (100% tok) | **-92.4%** | 0 ms |
-| **`S1-Bugfix`** | Targeted Bugfix (2 symbols) | 71.4k | 5.6k | 2 / 134 (2 RPCs) | **98.5%** (99.1% tok) | **-92.1%** | 14.29 ms |
-| **`S2-Refactor`** | Module Refactor (5 roots + 1-hop callees) | 71.4k | 10.3k | 11 / 134 (5 RPCs) | **91.8%** (95.7% tok) | **-85.6%** | 32.41 ms |
-| **`S3-Audit`** | Effect-Guided Security Audit (v1.3.0 vs Blind) | 71.4k | 5.7k | 4 / 134 (4 RPCs) | **97%** (99% tok) | **-92%** | 10.03 ms |
+| **`S1-Bugfix`** | Targeted Bugfix (2 symbols) | 71.4k | 5.6k | 2 / 134 (2 RPCs) | **98.5%** (99.1% tok) | **-92.1%** | 16.04 ms |
+| **`S2-Refactor`** | Module Refactor (5 roots + 1-hop callees) | 71.4k | 10.3k | 11 / 134 (5 RPCs) | **91.8%** (95.7% tok) | **-85.6%** | 33.94 ms |
+| **`S3-Audit`** | Effect-Guided Security Audit (v1.3.0 vs Blind) | 71.4k | 5.7k | 4 / 134 (4 RPCs) | **97%** (99% tok) | **-92%** | 9.89 ms |
 
 ### Impact of v1.3.0 AST Side-Effect Tags (`S3-Audit` Ablation)
 
@@ -53,15 +53,23 @@ Skeletonization is designed for **targeted bugfixes, feature continuations, and 
 
 Measured on Apple M2 Pro (`darwin-arm64`, Node `v25.9.0`, `/usr/bin/time -l` median of 5 runs, OpenAI `o200k_base` BPE tokenizer) across an `87,460`-token polyglot JS/TS/Python/JSON repository (`70,682` code-only tokens):
 
-| Tool / Architecture Category | Install Footprint (Deps) | Median Time | Peak RSS | Output (`o200k_base`) | Reduction | Reversible (`rehydrate`) | Secret / Injection Guard |
+| Tool (Anonymized) | Install Footprint (Deps) | Median Time | Peak RSS | Output (`o200k_base`) | Reduction | Reversible (`rehydrate`) | Secret / Injection Guard |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Vicem v1.3.0 (`diet` — Task Baton + Hot-Expand)** | **0.47 MB (`0`)** | **133 ms** | **55 MB** | **1,051 tok** | **-98.8%** | **Yes (active fn inline)** | **Redacted / Defanged** |
-| **Vicem v1.3.0 (`vicem map` — Whole-Repo Map)** | **0.47 MB (`0`)** | **161 ms** | **77 MB** | **8,678 tok** | **-90.1%** | **Yes (221 symbols)** | **Redacted / Defanged** |
-| **Vicem v1.3.0 (`--compact-all` Full Baton)** | **0.47 MB (`0`)** | **219 ms** | **77 MB** | **9,721 tok** | **-88.9%** | **Yes (221 symbols)** | **Redacted / Defanged** |
-| Tree-sitter WASM Repo Packer (`--compress`, Full) | ~102 MB (`84`) | 333 ms | 208 MB | 18,587 tok | -78.7% | No (one-way deletion) | Secrets only / Injection leaked |
-| Tree-sitter WASM Repo Packer (`--compress`, Code-Only) | ~102 MB (`84`) | 331 ms | 207 MB | 9,844 tok | -86.1%* | No (one-way deletion) | Secrets only / Injection leaked |
-| Standard XML Repo Packer (Default) | ~102 MB (`84`) | 274 ms | 164 MB | 79,934 tok | -8.6% | Full raw dump | Leaked / Leaked |
-| Python Repo Ingestor | ~25 MB | 419 ms | 145 MB | 79,650 tok | -8.9% | Full raw dump | Leaked / Leaked |
-| Raw File Concatenator | ~0.2 MB | 36 ms | 18 MB | 87,537 tok | 0% | Full raw dump | Leaked / Leaked |
+| **Vicem v1.4.0 (`diet` — Task Baton + Hot-Expand)** | **0.47 MB (`0`)** | **133 ms** | **55 MB** | **1,051 tok** | **-98.8%** | **Yes (active fn inline)** | **Redacted / Defanged** |
+| **Vicem v1.4.0 (`vicem map` — Whole-Repo Map)** | **0.47 MB (`0`)** | **161 ms** | **77 MB** | **8,678 tok** | **-90.1%** | **Yes (221 symbols)** | **Redacted / Defanged** |
+| **Vicem v1.4.0 (`--compact-all` Full Baton)** | **0.47 MB (`0`)** | **219 ms** | **77 MB** | **9,721 tok** | **-88.9%** | **Yes (221 symbols)** | **Redacted / Defanged** |
+| Tool A (AST Packer, `--compress` Full) | ~102 MB (`84`) | 333 ms | 208 MB | 18,587 tok | -78.7% | No (one-way deletion) | Secrets only / Injection leaked |
+| Tool A (AST Packer, `--compress` Code-Only) | ~102 MB (`84`) | 331 ms | 207 MB | 9,844 tok | -86.1%* | No (one-way deletion) | Secrets only / Injection leaked |
+| Tool B (Python Repo Ingestor) | ~25 MB | 419 ms | 145 MB | 79,650 tok | -8.9% | Full raw dump | Leaked / Leaked |
+| Tool C (XML Repo Packer, Default) | ~102 MB (`84`) | 274 ms | 164 MB | 79,934 tok | -8.6% | Full raw dump | Leaked / Leaked |
+| Baseline (Raw File Concatenator) | ~0.2 MB | 36 ms | 18 MB | 87,537 tok | 0% | Full raw dump | Leaked / Leaked |
+
+```mermaid
+xychart-beta
+    title "Output Tokens on 87.5k-Token Repo (Lower is Better)"
+    x-axis ["Vicem diet", "Vicem map", "Tool A (AST)", "Tool B (Py)", "Tool C (XML)", "Baseline"]
+    y-axis "Tokens (o200k_base)" 0 --> 90000
+    bar [1051, 8678, 18587, 79650, 79934, 87537]
+```
 
 *On code-only files (`70,682` raw tokens, excluding JSON fixtures), `vicem map` produces **8,583 tok (-87.9%)** in **160 ms** while preserving 100% symbol reversibility in `.vicem/ledger.json`.
