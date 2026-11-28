@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';" />
-  <title>Vicem — Zero-Dependency AI Agent Context Baton &amp; Diet Suite</title>
+  <title>Vicem: Zero-Dependency AI Agent Context Baton &amp; Diet Suite</title>
   <style>
     :root {
       --bg-base: #09090b;
@@ -33,6 +33,7 @@
 
     html {
       scroll-behavior: smooth;
+      overflow-x: clip;
     }
 
     body {
@@ -41,7 +42,16 @@
       font-family: var(--font-sans);
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    h1, h2 {
+      text-wrap: balance;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-cyan);
+      outline-offset: 2px;
     }
 
     /* Top Navigation */
@@ -128,15 +138,14 @@
     .eyebrow {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      gap: 8px;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
       color: var(--text-secondary);
       background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
-      padding: 5px 12px;
+      padding: 4px 12px;
       border-radius: 999px;
       margin-bottom: 24px;
     }
@@ -302,10 +311,8 @@
     }
 
     .section-tag {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
       color: var(--text-muted);
       margin-bottom: 8px;
     }
@@ -379,10 +386,8 @@
       background: var(--bg-surface);
       color: var(--text-secondary);
       font-weight: 600;
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
     }
 
     td {
@@ -719,28 +724,24 @@
     <!-- Architecture Grid -->
     <section class="section" id="architecture">
       <div class="section-header">
-        <div class="section-tag">System Architecture</div>
         <h2 class="section-title">Engineered with Zero Third-Party Dependencies</h2>
       </div>
 
       <div class="spec-grid">
         <div class="spec-cell">
-          <div class="spec-num">01 / HARVEST &amp; RELAY</div>
-          <h3>Project-Scoped Session Harvesting</h3>
+          <h3>01. Project-Scoped Session Harvesting</h3>
           <p>
             Automatically detects and parses active transcripts strictly scoped to the current working directory across Claude Code, Codex, Gemini CLI, Cursor (SQLite WAL backup), Antigravity IDE, Aider, OpenCode, and Goose.
           </p>
         </div>
         <div class="spec-cell">
-          <div class="spec-num">02 / 4-STAGE CONTEXT DIET</div>
-          <h3>Deterministic Skeletonization &amp; MCP Rehydration</h3>
+          <h3>02. Deterministic Skeletonization &amp; MCP Rehydration</h3>
           <p>
             Preserves TypeScript/Rust/Go/Python type contracts and signatures 100% intact while collapsing function bodies &gt;= 12 lines into <code>{ /* ... */ }</code> and indexing full bodies in <code>.vicem/ledger.json</code> for on-demand <code>vicem_rehydrate</code> calls.
           </p>
         </div>
         <div class="spec-cell">
-          <div class="spec-num">03 / SAFETY &amp; MINIMAL TCB</div>
-          <h3>3-Tier Secret Redaction &amp; Write Guards</h3>
+          <h3>03. 3-Tier Secret Redaction &amp; Write Guards</h3>
           <p>
             Masks provider keys, PEM blocks, and high-entropy assignments locally before any handoff. Built-in <code>SkeletonWriteGuard</code> and <code>SecretCommitGuard</code> prevent placeholder corruption in source files.
           </p>
@@ -751,7 +752,6 @@
     <!-- Pipeline Impact & Contribution Section -->
     <section class="section" id="impact">
       <div class="section-header">
-        <div class="section-tag">Measured Pipeline Impact</div>
         <h2 class="section-title">Stage-by-Stage Context Reduction &amp; Continuity Contribution</h2>
       </div>
 
@@ -901,7 +901,7 @@ export async function verifySessionToken(token: string, cfg: AuthConfig): Promis
       <!-- ZONE C: 1-CLICK ACTION BAR -->
       <footer class="workbench-footer" role="region" aria-label="Zone C: 1-Click Action Bar">
         <div class="status-pill" id="actionReceipt" aria-live="polite">
-          Zone C · Ready · Press Cmd+Enter (or Ctrl+Enter) to Copy Baton
+          Zone C: Ready, press Cmd+Enter (or Ctrl+Enter) to Copy Baton
         </div>
         <div class="action-buttons">
           <label for="targetSelect" style="font-size: 0.78rem; color: var(--text-secondary);">Target Agent:</label>
@@ -923,7 +923,7 @@ export async function verifySessionToken(token: string, cfg: AuthConfig): Promis
     </section>
 
     <div class="site-footer">
-      <span>Vicem v1.3.0 · MIT License · Zero External Dependencies</span>
+      <span>Vicem v1.3.0 (MIT License, Zero External Dependencies)</span>
       <span>Repository: github.com/Rakkunn/vicem</span>
     </div>
   </div>

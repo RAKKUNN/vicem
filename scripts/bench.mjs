@@ -345,7 +345,7 @@ function renderMarkdownDoc(report) {
     )
     .join('\n');
 
-  return `# Vicem v1.3.0 — Skeleton Cache Hit Rate & Net Token Benchmark
+  return `# Vicem v1.4.0 — Skeleton Cache Hit Rate & Net Token Benchmark
 
 > **100% Reproducible Local Evaluation** — Run \`npm run bench\` in any clone of this repository to reproduce all measurements below on your own machine with \`0\` network calls and \`0\` external dependencies.
 
@@ -419,7 +419,7 @@ if (isMain) {
   if (process.argv.includes('--json')) {
     process.stdout.write(JSON.stringify(report, null, 2) + '\n');
   } else {
-    process.stdout.write(`=== Vicem v1.3.0 Cache Hit Rate & Net Token Benchmark (${report.nodeVersion}) ===\n`);
+    process.stdout.write(`=== Vicem v1.4.0 Cache Hit Rate & Net Token Benchmark (${report.nodeVersion}) ===\n`);
     for (const s of report.scenarios) {
       process.stdout.write(
         `[${s.id}] ${s.label}: Raw=${s.rawTokens} -> Net=${s.totalConsumedTokens} tok | Rehydrated=${s.rehydratedCount}/${s.skeletonizedCount} (CHR=${s.symbolCacheHitRatePct}%) | NTR=-${s.netEffectiveSavingsPct}% | Build=${s.buildMs}ms | RPC=${s.avgLatencyMs}ms\n`

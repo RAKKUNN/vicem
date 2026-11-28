@@ -2518,6 +2518,40 @@ export const HTML_PAGE = `<!DOCTYPE html>
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    flex-shrink: 0;
+  }
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 4px;
+    border: 1px solid var(--border-mid);
+    background: var(--win-elevated);
+    font-size: 10px;
+    line-height: 1;
+    color: var(--text-muted);
+  }
+  #handoff-review[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #handoff-review .review-scroll-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  #handoff-review .review-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+    flex-shrink: 0;
   }
   @media (hover: hover) and (pointer: fine) {
     .theme-btn:hover {
@@ -2537,19 +2571,26 @@ export const HTML_PAGE = `<!DOCTYPE html>
     background: var(--win-bg);
     border-bottom: 1px solid var(--border-subtle);
     flex-shrink: 0;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   .session-strip-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    min-width: 0;
   }
 
   .session-strip-label {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    min-width: 0;
+    max-width: 100%;
     font-family: "IBM Plex Mono", monospace;
     font-size: 11px;
     color: var(--text-secondary);
@@ -2562,6 +2603,10 @@ export const HTML_PAGE = `<!DOCTYPE html>
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-sm);
     padding: 1px 7px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .session-cards {
@@ -3493,7 +3538,8 @@ export const HTML_PAGE = `<!DOCTYPE html>
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 
   body { display:block; padding:36px 24px; background:var(--canvas); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-  .app-window { width:100%; max-width:1040px; max-height:none; min-height:0; height:auto; margin:auto; border-radius:20px; overflow:visible; box-shadow:0 24px 80px #0002; }
+  html, body { overflow-x: clip; }
+  .app-window { width:100%; max-width:1040px; max-height:none; min-height:0; height:auto; margin:auto; border-radius:20px; overflow-x:clip; box-shadow:0 24px 80px #0002; }
   .app-window > * { flex-shrink:0; }
   .win-topbar { border-radius:20px 20px 0 0; padding:18px 28px; height:auto; min-height:72px; }
   .simple-view .ws-switcher-bar { max-width:300px; }
@@ -3517,7 +3563,7 @@ export const HTML_PAGE = `<!DOCTYPE html>
   .continue-card button, #handoff-review button { border:1px solid var(--border-mid); color:var(--text-primary); background:var(--win-elevated); font:inherit; font-size:13px; font-weight:600; padding:12px 18px; border-radius:8px; }
   #simple-start, #handoff-review #handoff-confirm { background:var(--accent); border-color:var(--accent); color:#062b20; }
   #simple-start:hover, #handoff-confirm:hover { filter:brightness(1.12); }
-  button:disabled { opacity:.45; cursor:wait; }
+  button:disabled { background:var(--win-elevated); color:var(--text-muted); opacity:.65; cursor:not-allowed; }
   #simple-result { color:var(--text-secondary); font-size:12px; border-top:1px solid var(--border-subtle); padding-top:18px; margin-top:24px; }
   .app-window > details { margin:20px 40px 32px !important; color:var(--text-secondary); font-size:12px; line-height:1.8; }
   details summary { cursor:pointer; padding:8px 0; }
@@ -3586,7 +3632,7 @@ export const HTML_PAGE = `<!DOCTYPE html>
         </div>
         <div class="action-toast" id="action-toast">Synced</div>
         <button class="theme-btn" onclick="toggleTheme()" title="Toggle Light / Dark Mode (T)">
-          <span id="theme-icon">☀</span>
+          <span id="theme-icon" aria-hidden="true" style="display:inline-flex;align-items:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span>
           <span id="theme-label">Light</span>
           <span class="kbd">T</span>
         </button>
@@ -3639,7 +3685,7 @@ export const HTML_PAGE = `<!DOCTYPE html>
       <label for="simple-target">Destination</label>
       <select id="simple-target" aria-label="Target agent"></select>
       <label for="simple-launch" style="margin-top:16px">After delivery</label><select id="simple-launch" onchange="launchMode=this.value"><option value="app">Open the app</option><option value="cli">Open in terminal</option><option value="off">Prepare handoff only</option></select><button id="simple-start" onclick="startSimpleHandoff()">Review handoff <span aria-hidden="true">→</span></button>
-      <button onclick="document.documentElement.classList.toggle('simple-view')">Technical details</button>
+      <button onclick="toggleTechnicalDetails()">Technical details</button>
       <div id="platform-support" role="note" style="margin-top:16px;color:var(--text-secondary);font-size:12px"></div><a id="support-evidence" href="https://github.com/RAKKUNN/vicem/actions/runs/41040234570" target="_blank" rel="noopener noreferrer" style="font-size:12px">View CI evidence ↗</a><div id="simple-result" role="status" aria-live="polite">Nothing has been delivered yet. Review the handoff before continuing.</div>
     </section>
     <section id="manual-continuation" class="continue-card" hidden aria-labelledby="manual-title">
@@ -3647,14 +3693,14 @@ export const HTML_PAGE = `<!DOCTYPE html>
       <p id="manual-instructions"></p>
       <label for="manual-command">Command · <span id="manual-shell"></span></label>
       <textarea id="manual-command" readonly rows="3" style="width:100%;padding:12px;background:var(--win-bg);color:var(--text-primary);border:1px solid var(--border-mid);border-radius:8px"></textarea>
-      <button onclick="copyManualField('manual-command')">Copy command</button>
+      <button onclick="copyManualField('manual-command', 'Command')">Copy command</button>
       <label for="manual-prompt" style="margin-top:16px">Start prompt</label>
       <textarea id="manual-prompt" readonly rows="3" style="width:100%;padding:12px;background:var(--win-bg);color:var(--text-primary);border:1px solid var(--border-mid);border-radius:8px"></textarea>
-      <button onclick="copyManualField('manual-prompt')">Copy start prompt</button>
+      <button onclick="copyManualField('manual-prompt', 'Start prompt')">Copy start prompt</button>
       <p id="manual-location" style="overflow-wrap:anywhere"></p>
       <div id="manual-copy-status" role="status" aria-live="polite"></div>
     </section>
-    <details style="margin:12px 24px"><summary>Advanced · compression and history</summary>
+    <details id="advanced-section" style="margin:12px 24px"><summary>Advanced · compression and history</summary>
       <label for="handoff-budget">Target token budget</label>
       <select id="handoff-budget"><option value="2000">Compact · 2,000</option><option value="4000" selected>Balanced · 4,000</option><option value="8000">Detailed · 8,000</option></select>
       <p>Budgets are targets; inspect the preview before delivery.</p>
@@ -3780,9 +3826,14 @@ export const HTML_PAGE = `<!DOCTYPE html>
 <dialog id="handoff-review" aria-labelledby="handoff-review-title" style="width:min(800px,90vw);max-height:85vh;padding:24px;border-radius:16px">
   <h2 id="handoff-review-title">Review handoff</h2>
   <p>Check the goal and next steps. Delivery does not confirm that the destination has read them.</p>
-  <div id="handoff-review-summary" style="white-space:pre-wrap;margin:16px 0"></div><details><summary>View full handoff</summary><pre id="handoff-review-text" style="white-space:pre-wrap;max-height:45vh;overflow:auto"></pre></details>
-  <button onclick="document.getElementById('handoff-review').close()">Back</button>
-  <button id="handoff-confirm" onclick="confirmHandoff()">Confirm and deliver</button>
+  <div class="review-scroll-body">
+    <div id="handoff-review-summary" style="white-space:pre-wrap;margin:16px 0"></div>
+    <details><summary>View full handoff</summary><pre id="handoff-review-text" style="white-space:pre-wrap;max-height:40vh;overflow:auto"></pre></details>
+  </div>
+  <div class="review-actions">
+    <button onclick="document.getElementById('handoff-review').close()">Back</button>
+    <button id="handoff-confirm" onclick="confirmHandoff()">Confirm and deliver</button>
+  </div>
 </dialog>
 <script>
   const CLIENT_GUI_VERSION = 'v18';
@@ -3834,7 +3885,9 @@ export const HTML_PAGE = `<!DOCTYPE html>
     localStorage.setItem('vicem-theme', theme);
     const logoImg = document.getElementById('official-logo');
     if (logoImg) logoImg.src = theme === 'light' ? '/logo-light.png' : '/logo-dark.png';
-    document.getElementById('theme-icon').textContent = theme === 'light' ? '☾' : '☀';
+    const sunSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+    const moonSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+    document.getElementById('theme-icon').innerHTML = theme === 'light' ? moonSvg : sunSvg;
     document.getElementById('theme-label').textContent = theme === 'light' ? 'Dark' : 'Light';
   }
 
@@ -4455,8 +4508,8 @@ export const HTML_PAGE = `<!DOCTYPE html>
           '<span class="sc-ago">' +
           escapeHtml(s.ago) +
           ' · ' +
-          (s.prompts?.length || 0) +
-          ' prompts</span>' +
+          ((s.prompts?.length || 0) === 1 ? '1 prompt' : (s.prompts?.length || 0) + ' prompts') +
+          '</span>' +
           '</div>' +
           '<div class="sc-title">' +
           escapeHtml(s.title) +
@@ -4615,9 +4668,17 @@ export const HTML_PAGE = `<!DOCTYPE html>
     document.getElementById('manual-prompt').value = guide.prompt;
     document.getElementById('manual-location').textContent = 'Saved handoff: ' + guide.batonPath + ' · Reception unconfirmed';
   }
-  async function copyManualField(id) {
+  function toggleTechnicalDetails() {
+    const isSimpleNow = document.documentElement.classList.toggle('simple-view');
+    const adv = document.getElementById('advanced-section');
+    if (adv) {
+      adv.open = !isSimpleNow;
+      if (!isSimpleNow) adv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+  async function copyManualField(id, label) {
     const field = document.getElementById(id);
-    try { await navigator.clipboard.writeText(field.value); document.getElementById('manual-copy-status').textContent = 'Copied.'; }
+    try { await navigator.clipboard.writeText(field.value); document.getElementById('manual-copy-status').textContent = 'Copied ' + (label || 'text') + '.'; }
     catch { field.focus(); field.select(); document.getElementById('manual-copy-status').textContent = 'Select and copy the text using your keyboard.'; }
   }
   function startSimpleHandoff() {

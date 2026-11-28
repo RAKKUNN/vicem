@@ -1,4 +1,4 @@
-# Vicem v1.3.0 — Skeleton Cache Hit Rate & Net Token Benchmark
+# Vicem v1.4.0 — Skeleton Cache Hit Rate & Net Token Benchmark
 
 > **100% Reproducible Local Evaluation** — Run `npm run bench` in any clone of this repository to reproduce all measurements below on your own machine with `0` network calls and `0` external dependencies.
 
@@ -16,14 +16,14 @@ External engineering reviews rightly note that **initial baton compression alone
 
 ## 2. Standard Handoff Scenarios (Polyglot JS/TS/Python Corpus)
 
-Measured on Node `v25.9.0` (`darwin-arm64`) across a 125-symbol polyglot workspace (`src/engine.mjs`, `src/security_service.ts`, `app/etl.py`):
+Measured on Node `v25.9.0` (`darwin-arm64`) across a 134-symbol polyglot workspace (`src/engine.mjs`, `src/security_service.ts`, `app/etl.py`):
 
 | Scenario | Workload | Raw Context | Baton + All Rehydrate RPCs | Rehydrated Symbols | Skeleton Cache Hit Rate | Net Effective Savings (NTR) | Avg RPC Latency |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`S0-HotFix`** | Active Diff/Error Bugfix (Hot-Expanded, 0 RPCs) | 66.3k | 5.0k | 0 / 124 (0 RPCs) | **100%** (100% tok) | **-92.4%** | 0 ms |
-| **`S1-Bugfix`** | Targeted Bugfix (2 symbols) | 66.2k | 5.3k | 2 / 125 (2 RPCs) | **98.4%** (99.1% tok) | **-92.1%** | 15.32 ms |
-| **`S2-Refactor`** | Module Refactor (5 roots + 1-hop callees) | 66.2k | 9.9k | 11 / 125 (5 RPCs) | **91.2%** (95.3% tok) | **-85%** | 31.55 ms |
-| **`S3-Audit`** | Effect-Guided Security Audit (v1.3.0 vs Blind) | 66.2k | 5.4k | 4 / 125 (4 RPCs) | **96.8%** (98.9% tok) | **-91.9%** | 10.9 ms |
+| **`S0-HotFix`** | Active Diff/Error Bugfix (Hot-Expanded, 0 RPCs) | 71.4k | 5.4k | 0 / 133 (0 RPCs) | **100%** (100% tok) | **-92.4%** | 0 ms |
+| **`S1-Bugfix`** | Targeted Bugfix (2 symbols) | 71.4k | 5.6k | 2 / 134 (2 RPCs) | **98.5%** (99.1% tok) | **-92.1%** | 14.29 ms |
+| **`S2-Refactor`** | Module Refactor (5 roots + 1-hop callees) | 71.4k | 10.3k | 11 / 134 (5 RPCs) | **91.8%** (95.7% tok) | **-85.6%** | 32.41 ms |
+| **`S3-Audit`** | Effect-Guided Security Audit (v1.3.0 vs Blind) | 71.4k | 5.7k | 4 / 134 (4 RPCs) | **97%** (99% tok) | **-92%** | 10.03 ms |
 
 ### Impact of v1.3.0 AST Side-Effect Tags (`S3-Audit` Ablation)
 
@@ -39,11 +39,11 @@ Skeletonization is designed for **targeted bugfixes, feature continuations, and 
 
 | % of Codebase Rehydrated | Symbol Cache Hit Rate | Token Cache Hit Rate | Consumed / Raw Tokens | Net Effective Savings (NTR) | Recommended Strategy |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **10%** (13/125 syms) | 89.6% | 94.9% | 8.6k / 66.2k | **-87%** | Use Skeleton + Rehydrate |
-| **30%** (38/125 syms) | 69.6% | 73% | 31.4k / 66.2k | **-52.6%** | Use Skeleton + Rehydrate |
-| **50%** (57/125 syms) | 54.4% | 53.7% | 51.5k / 66.2k | **-22.2%** | Use Skeleton + Rehydrate |
-| **80%** (87/125 syms) | 30.4% | 24.5% | 85.0k / 66.2k | **+28.4% (Overhead)** | Read Raw File Directly |
-| **100%** (111/125 syms) | 11.2% | 7.6% | 103.4k / 66.2k | **+56.2% (Overhead)** | Read Raw File Directly |
+| **10%** (13/134 syms) | 90.3% | 95.3% | 9.0k / 71.4k | **-87.4%** | Use Skeleton + Rehydrate |
+| **30%** (40/134 syms) | 70.1% | 73.7% | 34.8k / 71.4k | **-51.3%** | Use Skeleton + Rehydrate |
+| **50%** (60/134 syms) | 55.2% | 54.8% | 54.5k / 71.4k | **-23.7%** | Use Skeleton + Rehydrate |
+| **80%** (94/134 syms) | 29.9% | 23.3% | 92.3k / 71.4k | **+29.3% (Overhead)** | Read Raw File Directly |
+| **100%** (120/134 syms) | 10.4% | 7% | 112.1k / 71.4k | **+57% (Overhead)** | Read Raw File Directly |
 
 > **Engineering Takeaway:** As long as a task edits or inspects **$\le 60\%$** of skeletonized functions in ranked files (break-even point $\approx 65\%$), selective MCP rehydration yields net positive token savings. When rewriting **$> 70\%$** of a single file from scratch, reading the file directly from disk is simpler and incurs fewer round-trips.
 

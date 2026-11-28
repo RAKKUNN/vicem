@@ -14,14 +14,14 @@
   <a href="https://mcp.so/servers/vicem"><img src="https://img.shields.io/badge/MCP.so-Listed-0F172A?logo=modelcontextprotocol&logoColor=white" alt="Listed on MCP.so" /></a>
   <a href="https://mcpservers.org/servers/rakkunn/vicem"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org" /></a>
   <a href="https://www.npmjs.com/package/vicem-cli"><img src="https://img.shields.io/npm/v/vicem-cli?color=CB3837&label=npm%20(vicem-cli)" alt="npm vicem-cli" /></a>
-  <a href="https://github.com/RAKKUNN/vicem/releases/tag/v1.3.0"><img src="https://img.shields.io/badge/release-v1.3.0-10B981" alt="Release v1.3.0" /></a>
+  <a href="https://github.com/RAKKUNN/vicem/releases/tag/v1.4.0"><img src="https://img.shields.io/badge/release-v1.4.0-10B981" alt="Release v1.4.0" /></a>
   <img src="https://img.shields.io/badge/dependencies-0-3B82F6" alt="Zero Dependencies" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-F59E0B" alt="MIT License" /></a>
 </p>
 
 > **Hit Claude Code's 5-hour quota mid-feature? Or watching Cursor / Codex slow to a crawl after 150k tokens of context rot?**
 >
-> **Vicem** compacts your active coding session by **80–92% net effective tokens** ([Measured Eval](./docs/BENCHMARK.md) — via deterministic AST code skeletonization with `[pure]` / `[effects: ...]` tags + SHA-256-checked, secret-redacted MCP rehydration) and hands off a hardened `.vicem/BATON.md` across **Claude Code, Cursor, Codex CLI, Gemini CLI, Windsurf, Antigravity IDE, and Web AI** in 3 seconds — with **`0` npm dependencies** and **`0` network calls**.
+> **Vicem** compacts your active coding session by **85.6–92.4% net effective tokens** ([Measured Eval](./docs/BENCHMARK.md) — via Personalized PageRank + Submodular context selection, deterministic AST code skeletonization with `[pure]` / `[effects: ...]` tags, and SHA-256-checked MCP rehydration), masks verbose `Bash`/`Read` tool outputs in real time (`PostToolUse`), and hands off a hardened `.vicem/BATON.md` across **Claude Code, Cursor, Codex CLI, Gemini CLI, Windsurf, Antigravity IDE, and Web AI** in 3 seconds — with **`0` npm dependencies** and **`0` network calls**.
 >
 > ⭐ **Tip:** Click **Star** (top-right) to bookmark this repo for the next time your coding agent hits a 5-hour quota limit or context rot.
 
@@ -134,8 +134,8 @@ When the receiving agent actually needs to edit `verifySessionToken`, it calls t
 | Pipeline Stage | Before Vicem (Raw Session) | After Vicem Baton & Diet (v1.3.0) | Measured Impact |
 | :--- | :--- | :--- | :--- |
 | **1. Session Handoff** | 40+ turns of raw JSONL / SQLite history locked in one tool | Extracts `Goal`, `Done`, `Failed Attempts`, `Immediate NEXT` & `git diff` into `.vicem/BATON.md` | **< 3s handoff** across 12+ CLI, IDE & Web AI agents |
-| **2. Side-Effect AST Skeletonizer** | Full source files with unchanged function bodies (`~59,100 tok`) | Signatures + `[pure]` / `[effects: ...]` tags + 1-hop call graph; bodies in `.vicem/ledger.json` | **90–98% cache hit rate**, **-84% to -92% net tokens** ([eval](./docs/BENCHMARK.md)) |
-| **3. Test & Log Slimmer** | Verbose ANSI spinners & `node_modules` stack frames (`~45,000 tok`) | Failing assertion + top 5 user-code stack frames (`~1,200 tok`) | **-95% log noise** |
+| **2. Side-Effect AST + PPR/Submodular Engine** | Full source files with unchanged function bodies (`~71,400 tok`) | Personalized PageRank + Submodular Greedy file selection; signatures + `[pure]` / `[effects: ...]` tags; bodies in `.vicem/ledger.json` | **91.8–100% cache hit rate**, **-85.6% to -92.4% net tokens** ([eval](./docs/BENCHMARK.md)) |
+| **3. Real-Time Observation Masker & Slimmer** | Verbose `Bash` test logs & huge `Read` outputs (`~45,000 tok`) | `PostToolUse` hook (`vicem hook observe` / `vicem mask`) archives raw to `.vicem/raw/` & returns slimmed errors/skeletons | **-95% log noise** (every turn) |
 | **4. Data & Noise Gate** | Lockfiles, build bundles, and huge JSON / CSV / SQL dumps | Lockfiles dropped; data files reduced to inferred schema + 2 sample rows | **-98% data bloat** |
 | **5. 4-Pillar Safety & Injection Guard** | Plaintext `.env` keys, skeleton stub writes, or indirect prompt-injection in logs | Regex + Shannon-entropy secret scrubbing, `BatonInjectionGuard` (Unicode Trojan / fence-escape / hijack defanging) & `SkeletonWriteGuard` | **4-layer defense** & **`0` npm dependencies** |
 
@@ -176,12 +176,13 @@ vicem back
 # 5. Extract & smart-patch code blocks from a Web AI clipboard reply
 vicem land
 
-# 6. Build reversible whole-repo map, pin architectural decisions & install Claude lifecycle hooks
+# 6. 5-sec AI-readiness X-Ray, reversible repo map, decision pinning & live Claude hooks
+vicem xray
 vicem map
 vicem decide "Keep zero npm dependencies and preserve backward-compatible API"
-vicem init --agent-hooks
+vicem init --agent-hooks   # Installs PreCompact, Stop & PostToolUse (ObservationMasker)
 
-# 7. Inspect Skeleton Cache Hit Rate (CHR), Net Token Savings (NTR) & run diagnostics
+# 7. Inspect Skeleton Cache Hit Rate (CHR), NTR, live Masked Obs & run diagnostics
 vicem stats
 vicem doctor
 npm run bench
@@ -210,7 +211,7 @@ node -e "console.log(JSON.parse(fs.readFileSync('package.json')).dependencies ??
 # 2. Verify SHA-256 checksums of all core artifacts
 shasum -a 256 -c SHA256SUMS
 
-# 3. Run the 775-test automated suite
+# 3. Run the 778-test automated suite
 node --test test/*.test.mjs
 ```
 

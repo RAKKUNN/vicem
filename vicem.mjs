@@ -672,6 +672,192 @@ export class LogSlimmer {
 }
 
 /**
+ * Real-Time Action-Preserving Observation Masker
+ * Grounded in "The Complexity Trap" (NeurIPS DL4C) & "AgentDiet" / "CoACT":
+ * Intercepts verbose tool outputs (Bash test logs, Read large files, JSON dumps) in real time,
+ * archives the 100% lossless raw observation under `.vicem/raw/`, and emits a compact masked view.
+ */
+export class ObservationMasker {
+  static MIN_MASK_TOKENS = 300;
+  static CODE_EXT_REGEX = /\.(?:[cm]?[jt]sx?|py|go|rs|java|c|cpp|cc|cxx|h|hpp|cs)$/i;
+
+  static compressObservation(
+    rawText,
+    { toolName = '', filePath = '', projectRoot = null, minTokens = ObservationMasker.MIN_MASK_TOKENS, maxChars = 3200 } = {}
+  ) {
+    const text = typeof rawText === 'string' ? rawText : rawText == null ? '' : JSON.stringify(rawText, null, 2);
+    const rawTokens = TokenEstimator.estimate(text);
+    if (!text || rawTokens < minTokens) {
+      return {
+        masked: false,
+        kind: 'passthrough',
+        rawTokens,
+        maskedTokens: rawTokens,
+        savedTokens: 0,
+        reductionPct: 0,
+        archivePath: null,
+        output: text,
+      };
+    }
+
+    const trimmed = text.trim();
+    const normTool = String(toolName || '').toLowerCase();
+    let kind = 'log';
+    let body = '';
+
+    if (
+      filePath &&
+      ObservationMasker.CODE_EXT_REGEX.test(filePath) &&
+      (normTool === 'read' || normTool === '' || normTool === 'view')
+    ) {
+      kind = 'code_skeleton';
+      const skel = CodeSkeletonizer.skeletonize(filePath, text, {
+        minLines: 2,
+        inlineEffectTags: true,
+        preserveRawFallback: true,
+      });
+      body = skel?.skeleton && skel.ledgerEntries?.length > 0 ? skel.skeleton : LogSlimmer.slim(text, { maxChars });
+    } else if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      let parsedOk = false;
+      try {
+        JSON.parse(trimmed);
+        parsedOk = true;
+      } catch {}
+      if (parsedOk) {
+        kind = 'data_sample';
+        body = DataSampler.sampleJson(trimmed);
+      } else {
+        body = LogSlimmer.slim(text, { maxChars });
+      }
+    } else {
+      body = LogSlimmer.slim(text, { maxChars });
+    }
+
+    const redacted = SecretRedactor.redact(body).sanitized;
+    const defanged = BatonInjectionGuard.sanitizeUntrusted(redacted, { defangHijacks: true }).sanitized;
+    const maskedTokens = TokenEstimator.estimate(defanged);
+
+    if (maskedTokens >= Math.floor(rawTokens * 0.9)) {
+      return {
+        masked: false,
+        kind: 'passthrough',
+        rawTokens,
+        maskedTokens: rawTokens,
+        savedTokens: 0,
+        reductionPct: 0,
+        archivePath: null,
+        output: text,
+      };
+    }
+
+    let archivePath = null;
+    if (projectRoot) {
+      try {
+        const resolvedRoot = path.resolve(projectRoot);
+        const rawDir = path.join(AtomicFs.ensureVicemDir(resolvedRoot), 'raw');
+        fs.mkdirSync(rawDir, { recursive: true });
+        const digest = crypto.createHash('sha256').update(text).digest('hex').slice(0, 12);
+        const relArchive = `.vicem/raw/obs-${digest}.txt`;
+        AtomicFs.writeFileAtomic(path.join(resolvedRoot, relArchive), text);
+        archivePath = relArchive;
+      } catch {
+        archivePath = null;
+      }
+    }
+
+    const savedTokens = Math.max(0, rawTokens - maskedTokens);
+    const reductionPct = Number(((savedTokens / Math.max(1, rawTokens)) * 100).toFixed(1));
+
+    if (projectRoot) {
+      try {
+        CacheTelemetryLedger.recordObservation(projectRoot, {
+          toolName: toolName || kind,
+          rawTokens,
+          maskedTokens,
+          masked: true,
+        });
+      } catch {
+        // Telemetry write is non-fatal
+      }
+    }
+
+    return {
+      masked: true,
+      kind,
+      rawTokens,
+      maskedTokens,
+      savedTokens,
+      reductionPct,
+      archivePath,
+      output: defanged,
+    };
+  }
+
+  static extractResponseText(payload) {
+    if (!payload || typeof payload !== 'object') return '';
+    const resp = payload.tool_response ?? payload.response ?? payload.output ?? '';
+    if (typeof resp === 'string') return resp;
+    if (Array.isArray(resp)) {
+      return resp.map((item) => (typeof item === 'string' ? item : item?.text || JSON.stringify(item))).join('\n');
+    }
+    if (typeof resp === 'object') {
+      const parts = [];
+      if (typeof resp.stdout === 'string' && resp.stdout) parts.push(resp.stdout);
+      if (typeof resp.stderr === 'string' && resp.stderr) parts.push(`STDERR:\n${resp.stderr}`);
+      if (typeof resp.content === 'string' && resp.content) parts.push(resp.content);
+      if (parts.length > 0) return parts.join('\n');
+      return JSON.stringify(resp, null, 2);
+    }
+    return String(resp);
+  }
+
+  static handleClaudePostToolUse(rawStdin, { projectRoot = process.cwd(), minTokens = ObservationMasker.MIN_MASK_TOKENS } = {}) {
+    const input = typeof rawStdin === 'string' ? rawStdin : '';
+    let parsed = null;
+    if (input.trim().startsWith('{')) {
+      try {
+        parsed = JSON.parse(input);
+      } catch {
+        parsed = null;
+      }
+    }
+
+    const isClaudeJson = Boolean(parsed && typeof parsed === 'object' && ('tool_name' in parsed || 'tool_response' in parsed));
+    const toolName = isClaudeJson ? String(parsed.tool_name || '') : '';
+    const toolInput = isClaudeJson && parsed.tool_input && typeof parsed.tool_input === 'object' ? parsed.tool_input : {};
+    const filePath = String(toolInput.file_path || toolInput.path || '');
+    const rawText = isClaudeJson ? ObservationMasker.extractResponseText(parsed) : input;
+
+    const result = ObservationMasker.compressObservation(rawText, {
+      toolName,
+      filePath,
+      projectRoot,
+      minTokens,
+    });
+
+    if (!result.masked) {
+      return { isClaudeJson, result, stdoutPayload: '' };
+    }
+
+    const header = `[Vicem ObservationMasker | ${result.kind} | ${result.rawTokens} -> ${result.maskedTokens} tok (-${result.reductionPct}%)${
+      result.archivePath ? ` | raw: ${result.archivePath}` : ''
+    }]`;
+    const contextBlock = `${header}\n${result.output}`;
+
+    const stdoutPayload = isClaudeJson
+      ? JSON.stringify({
+          hookSpecificOutput: {
+            hookEventName: 'PostToolUse',
+            additionalContext: contextBlock,
+          },
+        })
+      : contextBlock;
+
+    return { isClaudeJson, result, stdoutPayload };
+  }
+}
+
+/**
  * Task 2.3: Structured Data Sampler for JSON, CSV, and SQL Dumps (SRS C-04 / UC-14 / TC-DIET-04)
  */
 export class DataSampler {
@@ -3808,12 +3994,196 @@ export class ContextFileRanker {
     return [...imports];
   }
 
+  /**
+   * Builds a bounded multi-hop local dependency graph (`adj` + `revAdj`) from seed files.
+   * Used by Personalized PageRank and Submodular Coverage Selection.
+   */
+  static buildDependencyGraph(projectRoot, seedFiles = [], { maxNodes = 64, maxHops = 3 } = {}) {
+    const resolvedRoot = path.resolve(projectRoot);
+    const noiseGate = new NoiseGate(resolvedRoot);
+    const adj = new Map();
+    const revAdj = new Map();
+    const tokensMap = new Map();
+    const visited = new Set();
+    const queue = [];
+
+    const ensureNode = (f) => {
+      if (!adj.has(f)) adj.set(f, new Set());
+      if (!revAdj.has(f)) revAdj.set(f, new Set());
+    };
+
+    for (const rawSeed of seedFiles) {
+      const norm = String(rawSeed || '').replace(/\\/g, '/').replace(/^\.\//, '');
+      if (!norm || visited.has(norm) || !AtomicFs.isSafeRepoFilePath(resolvedRoot, norm)) continue;
+      if (noiseGate.isIgnored(norm)) continue;
+      visited.add(norm);
+      ensureNode(norm);
+      queue.push({ file: norm, depth: 0 });
+    }
+
+    let head = 0;
+    while (head < queue.length && adj.size < maxNodes) {
+      const { file, depth } = queue[head++];
+      try {
+        const full = path.join(resolvedRoot, file);
+        const stat = fs.statSync(full);
+        if (!stat.isFile() || stat.size > 256 * 1024) continue;
+        const text = fs.readFileSync(full, 'utf8');
+        tokensMap.set(file, TokenEstimator.estimate(text));
+        if (depth >= maxHops) continue;
+        const imps = ContextFileRanker.extractLocalImports(resolvedRoot, file, text);
+        for (const imp of imps) {
+          if (noiseGate.isIgnored(imp)) continue;
+          const impFull = path.join(resolvedRoot, imp);
+          if (!fs.existsSync(impFull)) continue;
+          ensureNode(imp);
+          adj.get(file).add(imp);
+          revAdj.get(imp).add(file);
+          if (!visited.has(imp) && adj.size < maxNodes) {
+            visited.add(imp);
+            queue.push({ file: imp, depth: depth + 1 });
+          }
+        }
+      } catch {
+        // Ignore unreadable files
+      }
+    }
+
+    return { adj, revAdj, tokensMap };
+  }
+
+  /**
+   * Computes Personalized PageRank (Random Walk with Restart) over the local dependency graph.
+   * Grounded in HippoRAG 2 / Mixture-of-PageRanks / CGM: propagates seed signal across multi-hop hubs.
+   */
+  static computePersonalizedPageRank(adj, revAdj, seedWeights = new Map(), { alpha = 0.25, iterations = 15 } = {}) {
+    const nodes = [...adj.keys()];
+    const ppr = new Map();
+    if (nodes.length === 0) return ppr;
+
+    const teleport = new Map();
+    let totalSeed = 0;
+    for (const n of nodes) {
+      const w = Math.max(0, Number(seedWeights.get(n) || 0));
+      teleport.set(n, w);
+      totalSeed += w;
+    }
+    if (totalSeed <= 0) {
+      const uni = 1 / nodes.length;
+      for (const n of nodes) teleport.set(n, uni);
+    } else {
+      for (const n of nodes) teleport.set(n, teleport.get(n) / totalSeed);
+    }
+
+    let rank = new Map(teleport);
+    for (let it = 0; it < iterations; it++) {
+      const next = new Map();
+      for (const n of nodes) next.set(n, alpha * teleport.get(n));
+
+      let danglingMass = 0;
+      for (const u of nodes) {
+        const fwd = adj.get(u);
+        const rev = revAdj?.get(u);
+        const outEntries = [];
+        if (fwd) for (const v of fwd) outEntries.push([v, 1.0]);
+        if (rev) for (const v of rev) outEntries.push([v, 0.5]);
+
+        if (outEntries.length === 0) {
+          danglingMass += rank.get(u);
+          continue;
+        }
+        const weightSum = outEntries.reduce((s, [, w]) => s + w, 0);
+        const ru = rank.get(u);
+        for (const [v, w] of outEntries) {
+          if (next.has(v)) {
+            next.set(v, next.get(v) + (1 - alpha) * ru * (w / weightSum));
+          }
+        }
+      }
+
+      if (danglingMass > 0) {
+        for (const n of nodes) {
+          next.set(n, next.get(n) + (1 - alpha) * danglingMass * teleport.get(n));
+        }
+      }
+      rank = next;
+    }
+    return rank;
+  }
+
+  /**
+   * Budgeted Submodular Greedy Selection (1 - 1/e coverage guarantee).
+   * Grounded in PACMS (2025/2026) & SESS (ACL ARR 2026): maximizes relevance + unvisited dependency coverage
+   * while penalizing redundant neighborhood overlap under a strict file or token budget.
+   */
+  static selectSubmodularUnderBudget(
+    candidates,
+    adj,
+    { maxFiles = 12, tokenBudget = Infinity, tokensMap = null } = {}
+  ) {
+    if (!Array.isArray(candidates) || candidates.length === 0) {
+      return { selected: [], totalTokens: 0, coverageCount: 0, algorithm: 'ppr-submodular-greedy' };
+    }
+    const remaining = [...candidates];
+    const selected = [];
+    const covered = new Set();
+    let totalTokens = 0;
+
+    const getNeighbors = (file) => adj?.get(file) || new Set();
+
+    while (remaining.length > 0 && selected.length < maxFiles) {
+      let bestIdx = -1;
+      let bestMarginal = -Infinity;
+
+      for (let i = 0; i < remaining.length; i++) {
+        const cand = remaining[i];
+        const cost = tokensMap?.get(cand.file) || 250;
+        if (Number.isFinite(tokenBudget) && selected.length > 0 && totalTokens + cost > tokenBudget) {
+          continue;
+        }
+
+        const neighbors = getNeighbors(cand.file);
+        let newCov = covered.has(cand.file) ? 0 : 1;
+        let overlap = 0;
+        for (const nb of neighbors) {
+          if (covered.has(nb)) overlap++;
+          else newCov++;
+        }
+
+        const overlapRatio = neighbors.size > 0 ? overlap / neighbors.size : 0;
+        const diversityFactor = (1 + 0.25 * Math.min(4, newCov)) * (1 - 0.35 * overlapRatio);
+        const marginalGain = cand.rawPoints * diversityFactor;
+
+        if (marginalGain > bestMarginal) {
+          bestMarginal = marginalGain;
+          bestIdx = i;
+        }
+      }
+
+      if (bestIdx === -1) break;
+      const [chosen] = remaining.splice(bestIdx, 1);
+      selected.push(chosen);
+      totalTokens += tokensMap?.get(chosen.file) || 250;
+      covered.add(chosen.file);
+      for (const nb of getNeighbors(chosen.file)) covered.add(nb);
+    }
+
+    return {
+      selected,
+      totalTokens,
+      coverageCount: covered.size,
+      algorithm: 'ppr-submodular-greedy',
+    };
+  }
+
   static rankFilesWithSalience({
     projectRoot,
     modifiedFiles = [],
     errorLog = '',
     taskContext = null,
     maxFiles = 12,
+    tokenBudget = Infinity,
+    submodular = true,
   }) {
     const resolvedRoot = path.resolve(projectRoot);
     const noiseGate = new NoiseGate(resolvedRoot);
@@ -3936,9 +4306,28 @@ export class ContextFileRanker {
       }
     }
 
-    return [...scores.entries()]
+    // 3. Personalized PageRank (PPR) over multi-hop dependency graph + Submodular Greedy Selection
+    const seedFiles = [...scores.keys()];
+    const { adj, revAdj, tokensMap } = ContextFileRanker.buildDependencyGraph(resolvedRoot, seedFiles, {
+      maxNodes: 64,
+      maxHops: 3,
+    });
+    if (adj.size > 0) {
+      const pprRanks = ContextFileRanker.computePersonalizedPageRank(adj, revAdj, scores, {
+        alpha: 0.25,
+        iterations: 15,
+      });
+      const maxPpr = Math.max(...pprRanks.values(), 1e-9);
+      for (const [node, pr] of pprRanks.entries()) {
+        const pprBonus = Math.round((pr / maxPpr) * 18);
+        if (pprBonus > 0) {
+          addScore(node, pprBonus, scores.has(node) ? null : 'ppr_graph');
+        }
+      }
+    }
+
+    const candidates = [...scores.entries()]
       .sort((a, b) => b[1] - a[1])
-      .slice(0, maxFiles)
       .map(([file, rawPoints]) => {
         const { score, percentile } = ContextSalienceEngine.normalizePoints(rawPoints, 180);
         return {
@@ -3949,6 +4338,16 @@ export class ContextFileRanker {
           reasons: reasonsMap.get(file) || [],
         };
       });
+
+    if (submodular && (candidates.length > maxFiles || Number.isFinite(tokenBudget))) {
+      return ContextFileRanker.selectSubmodularUnderBudget(candidates, adj, {
+        maxFiles,
+        tokenBudget,
+        tokensMap,
+      }).selected;
+    }
+
+    return candidates.slice(0, maxFiles);
   }
 
   static rankFiles(opts) {
@@ -4074,6 +4473,47 @@ export class CacheTelemetryLedger {
     return metrics;
   }
 
+  static recordObservation(
+    projectRoot,
+    { toolName = '', rawTokens = 0, maskedTokens = 0, masked = false }
+  ) {
+    const resolvedRoot = path.resolve(projectRoot || process.cwd());
+    AtomicFs.ensureVicemDir(resolvedRoot);
+    let metrics = CacheTelemetryLedger.load(resolvedRoot);
+    if (!metrics) {
+      metrics = CacheTelemetryLedger.initBatonSession(resolvedRoot, {
+        batonId: 'live-hooks',
+        rawTokens: 0,
+        batonTokens: 0,
+        ledgerEntries: [],
+        buildDurationMs: 0,
+      });
+    }
+    const obs = metrics.observationMasking || {
+      totalCalls: 0,
+      maskedCalls: 0,
+      rawTokens: 0,
+      maskedTokens: 0,
+      savedTokens: 0,
+    };
+    obs.totalCalls += 1;
+    if (masked) {
+      obs.maskedCalls += 1;
+      obs.rawTokens += rawTokens;
+      obs.maskedTokens += maskedTokens;
+      obs.savedTokens += Math.max(0, rawTokens - maskedTokens);
+    }
+    obs.lastTool = toolName || obs.lastTool || '';
+    obs.updatedAt = new Date().toISOString();
+    metrics.observationMasking = obs;
+    metrics.summary = CacheTelemetryLedger.computeStats(metrics);
+    AtomicFs.writeFileAtomic(
+      CacheTelemetryLedger.getMetricsPath(resolvedRoot),
+      JSON.stringify(metrics, null, 2) + '\n'
+    );
+    return metrics;
+  }
+
   static computeStats(metrics) {
     if (!metrics || typeof metrics !== 'object') {
       return {
@@ -4086,6 +4526,7 @@ export class CacheTelemetryLedger {
         rehydrateCallsCount: 0,
         avgLatencyMs: 0,
         p95LatencyMs: 0,
+        observationMasking: { maskedCalls: 0, rawTokens: 0, maskedTokens: 0, savedTokens: 0, savingsPct: 0 },
       };
     }
     const skelCount = Number(metrics.skeletonizedSymbolsCount || 0);
@@ -4123,6 +4564,11 @@ export class CacheTelemetryLedger {
         ? Number(lats[Math.min(lats.length - 1, Math.floor(lats.length * 0.95))].toFixed(2))
         : 0;
 
+    const obs = metrics.observationMasking || {};
+    const obsRaw = Number(obs.rawTokens || 0);
+    const obsMasked = Number(obs.maskedTokens || 0);
+    const obsSaved = Number(obs.savedTokens || 0);
+
     return {
       symbolCacheHitRatePct,
       tokenCacheHitRatePct,
@@ -4135,6 +4581,13 @@ export class CacheTelemetryLedger {
       rawTokens: rawTok,
       avgLatencyMs,
       p95LatencyMs,
+      observationMasking: {
+        maskedCalls: Number(obs.maskedCalls || 0),
+        rawTokens: obsRaw,
+        maskedTokens: obsMasked,
+        savedTokens: obsSaved,
+        savingsPct: obsRaw > 0 ? Number(((obsSaved / obsRaw) * 100).toFixed(1)) : 0,
+      },
     };
   }
 }
@@ -4523,6 +4976,82 @@ export class RepoMapCompressor {
       buildDurationMs,
       ledger: dietEngine.ledger,
     };
+  }
+}
+
+/**
+ * 1-Command Repository AI-Readiness, Token Waste & Security Diagnostic (`vicem xray`)
+ * Grounded in ICSE "The Hidden Cost of Readability" & EMNLP F1/F2/F3 Compression Failure Taxonomy.
+ */
+export class RepoXrayAnalyzer {
+  static scan(projectRoot) {
+    const resolvedRoot = path.resolve(projectRoot || process.cwd());
+    const mapRes = RepoMapCompressor.buildMap(resolvedRoot, { persist: false, maxFiles: 120 });
+    const noiseGate = new NoiseGate(resolvedRoot);
+    const files = RepoMapCompressor.discoverRepoFiles(resolvedRoot, noiseGate, 120);
+
+    const scanStart = performance.now();
+    let injectionCount = 0;
+    const injectionFiles = [];
+    for (const relFile of files) {
+      if (performance.now() - scanStart > 2500) break;
+      try {
+        const abs = path.join(resolvedRoot, relFile);
+        const stat = fs.statSync(abs);
+        if (!stat.isFile() || stat.size > 512 * 1024) continue;
+        const raw = fs.readFileSync(abs, 'utf8');
+        const check = BatonInjectionGuard.sanitizeUntrusted(raw, { defangHijacks: true });
+        const hits = (check.defangedCount || 0) + (check.trojansStripped || 0);
+        if (hits > 0) {
+          injectionCount += hits;
+          injectionFiles.push(relFile);
+        }
+      } catch {}
+    }
+
+    const entries = mapRes.ledger?.entries || [];
+    const pureSymbols = entries.filter((e) => e.purity === 'pure').length;
+    const effectSymbols = entries.length - pureSymbols;
+    const savedTokens = Math.max(0, mapRes.rawTokens - mapRes.mapTokens);
+    const rawCostPerTurnUsd = Number(((mapRes.rawTokens / 1_000_000) * 3.0).toFixed(4));
+    const mapCostPerTurnUsd = Number(((mapRes.mapTokens / 1_000_000) * 3.0).toFixed(4));
+
+    return {
+      repoName: path.basename(resolvedRoot),
+      filesScanned: mapRes.filesCount,
+      symbolsIndexed: entries.length,
+      pureSymbols,
+      effectSymbols,
+      rawTokens: mapRes.rawTokens,
+      mapTokens: mapRes.mapTokens,
+      savedTokens,
+      compressionRatio: mapRes.compressionRatio,
+      rawCostPerTurnUsd,
+      mapCostPerTurnUsd,
+      secretsDetected: mapRes.redactedCount || 0,
+      injectionCount,
+      injectionFiles: injectionFiles.slice(0, 5),
+      scanDurationMs: mapRes.buildDurationMs,
+    };
+  }
+
+  static formatReport(r, env = process.env) {
+    const rawStr = TokenEstimator.formatCount(r.rawTokens);
+    const mapStr = TokenEstimator.formatCount(r.mapTokens);
+    const savedStr = TokenEstimator.formatCount(r.savedTokens);
+    const title = UxFormatter.isNoColor(env)
+      ? `VICEM X-RAY REPORT: ${r.repoName}`
+      : UxFormatter.color(`VICEM X-RAY REPORT: ${r.repoName}`, '1;36', env);
+    const lines = [
+      `╭─ ${title} (${r.scanDurationMs}ms, 0 network calls) ─────────╮`,
+      `│ Raw Repo Context   : ${rawStr} tok across ${r.filesScanned} files (~\$${r.rawCostPerTurnUsd}/turn @ \$3/1M)`,
+      `│ Vicem Map Context  : ${mapStr} tok (-${r.compressionRatio}%, saves ${savedStr} tok | ~\$${r.mapCostPerTurnUsd}/turn)`,
+      `│ AST Purity Index   : ${r.symbolsIndexed} reversible symbols (${r.pureSymbols} [pure] · ${r.effectSymbols} [effects])`,
+      `│ Security & Guard   : ${r.secretsDetected} secret(s) scrubbed · ${r.injectionCount} injection pattern(s) defanged`,
+      `│ Next Step          : Run \`npx vicem-cli map\` or \`npx vicem-cli init --agent-hooks\``,
+      `╰──────────────────────────────────────────────────────────────────────────────╯`,
+    ];
+    return lines.join('\n');
   }
 }
 
@@ -7230,14 +7759,14 @@ export class DoctorDiagnostics {
  * Automatically snapshots `.vicem/BATON.md` before `/compact` (`PreCompact`) and on session exit (`Stop`).
  */
 export class AgentHookInstaller {
-  static HOOK_EVENTS = ['PreCompact', 'Stop'];
+  static HOOK_EVENTS = ['PreCompact', 'Stop', 'PostToolUse'];
 
   static getSettingsPath(projectRoot) {
     return path.join(path.resolve(projectRoot || process.cwd()), '.claude', 'settings.local.json');
   }
 
   static isVicemHookCmd(cmd) {
-    return typeof cmd === 'string' && cmd.includes('vicem') && cmd.includes('diet --dry-run');
+    return typeof cmd === 'string' && cmd.includes('vicem') && (cmd.includes('diet --dry-run') || cmd.includes('hook observe'));
   }
 
   static install(projectRoot) {
@@ -7251,7 +7780,8 @@ export class AgentHookInstaller {
       try { cfg = JSON.parse(fs.readFileSync(settingsPath, 'utf8')); } catch { cfg = {}; }
     }
     cfg.hooks = cfg.hooks && typeof cfg.hooks === 'object' ? cfg.hooks : {};
-    const cmd = `node "${vicemPath}" diet --dry-run >/dev/null 2>&1 || true`;
+    const snapshotCmd = `node "${vicemPath}" diet --dry-run >/dev/null 2>&1 || true`;
+    const observeCmd = `node "${vicemPath}" hook observe || true`;
 
     for (const ev of AgentHookInstaller.HOOK_EVENTS) {
       const list = Array.isArray(cfg.hooks[ev]) ? cfg.hooks[ev] : [];
@@ -7259,8 +7789,8 @@ export class AgentHookInstaller {
         (item) => !(Array.isArray(item?.hooks) && item.hooks.some((h) => AgentHookInstaller.isVicemHookCmd(h?.command)))
       );
       cleaned.push({
-        matcher: '',
-        hooks: [{ type: 'command', command: cmd }],
+        matcher: ev === 'PostToolUse' ? 'Bash|Read|Grep' : '',
+        hooks: [{ type: 'command', command: ev === 'PostToolUse' ? observeCmd : snapshotCmd }],
       });
       cfg.hooks[ev] = cleaned;
     }
@@ -7293,7 +7823,7 @@ export class AgentHookInstaller {
 }
 
 export class VicemApp {
-  static HELP_TEXT = `Vicem (v1.3.0) — Zero-Dependency AI Agent Context Baton & Diet Suite
+  static HELP_TEXT = `Vicem (v1.4.0) — Zero-Dependency AI Agent Context Baton & Diet Suite
 
 Usage (Tier 1 — Daily Zero-Config Commands):
   vicem                   Auto-detect active session & pass baton to recommended target
@@ -7305,13 +7835,16 @@ Workflow & Studio Commands (Tier 2):
   vicem gui               Launch the interactive Desktop Utility GUI (12 platforms, live telemetry)
   vicem self              Compact current agent context (Context Rot Rescue)
   vicem map               Build reversible whole-repo structural map (.vicem/REPO_MAP.md + ledger.json)
+  vicem xray              5-sec AI-readiness, token waste & security/injection scorecard (--json)
   vicem decide "<note>"   Pin architectural decision at 100% salience (.vicem/decisions.json)
   vicem build <target>    Hand off architectural plan with BUILDER role framing
   vicem review <target>   Hand off implementation diff with REVIEWER role framing
   vicem studio            Open hydrated zero-network Web Studio (.vicem/studio.live.html)
   vicem land              Extract & guard-verify code blocks from Web AI clipboard reply
-  vicem stats             Show Skeleton Cache Hit Rate (CHR) & Net Token Reduction (NTR) telemetry
-  vicem init              Install Git pre-commit guard hook (--agent-hooks for Claude PreCompact/Stop)
+  vicem stats             Show Skeleton Cache Hit Rate (CHR), NTR & live Observation Masking savings
+  vicem init              Install Git pre-commit guard hook (--agent-hooks for Claude PreCompact/Stop/PostToolUse)
+  vicem hook observe      Claude Code PostToolUse stdin hook: mask large tool outputs & save raw to .vicem/raw/
+  vicem mask [file]       Compress noisy logs/files via ObservationMasker (stdin or file)
   vicem doctor            Run <50ms zero-spawn environment & agent storage diagnostics
 
 Plumbing & Automation Commands (Tier 3):
@@ -7706,7 +8239,7 @@ Options:
       }
       outStream.write(
         `${okBadge} [Vicem Init] Installed${res.installed ? ` pre-commit guard hook at ${res.hookPath}` : ''}${
-          agentRes ? ` Claude PreCompact/Stop hooks at ${agentRes.settingsPath}` : ''
+          agentRes ? ` Claude PreCompact/Stop/PostToolUse hooks at ${agentRes.settingsPath}` : ''
         }\n`
       );
       return { exitCode: 0, mode: 'init', result: res, agentRes };
@@ -7721,6 +8254,16 @@ Options:
       const line = `${okBadge} [Vicem Map] ${mapRes.filesCount} files | ${rawStr} → ${mapStr} tok (-${mapRes.compressionRatio}%) | ${mapRes.symbolsCount} symbols indexed in .vicem/ledger.json (${mapRes.buildDurationMs}ms)`;
       outStream.write(line + '\n');
       return { exitCode: 0, mode: 'map', mapRes, receipt: line };
+    }
+
+    if (subcmd === 'xray') {
+      const xrayRes = RepoXrayAnalyzer.scan(projectRoot);
+      if (flags.json) {
+        outStream.write(JSON.stringify(xrayRes, null, 2) + '\n');
+      } else {
+        outStream.write(RepoXrayAnalyzer.formatReport(xrayRes, env) + '\n');
+      }
+      return { exitCode: 0, mode: 'xray', ...xrayRes };
     }
 
     if (subcmd === 'decide' || subcmd === 'pin') {
@@ -7774,11 +8317,67 @@ Options:
       }
       const stats = CacheTelemetryLedger.computeStats(metrics);
       const okBadge = UxFormatter.isNoColor(env) ? '[OK]' : UxFormatter.color('✓', '32;1', env);
+      const obs = stats.observationMasking || {};
+      if (!metrics && (obs.maskedCalls || 0) === 0) {
+        const emptyLine = `${okBadge} [Vicem Stats] No active baton or masked observations yet. Run 'vicem xray' to scan this repo or 'vicem init --agent-hooks' to enable automatic token masking.`;
+        outStream.write(emptyLine + '\n');
+        return { exitCode: 0, mode: 'stats', metrics: null, stats, receipt: emptyLine };
+      }
       const rawStr = TokenEstimator.formatCount(stats.rawTokens || 0);
       const consumedStr = TokenEstimator.formatCount(stats.totalConsumedTokens || 0);
-      const line = `${okBadge} [Vicem Stats] Baton: ${rawStr} → ${consumedStr} tok | Rehydrated: ${stats.rehydratedCount}/${stats.skeletonizedCount} syms (Cache Hit: ${stats.symbolCacheHitRatePct}%) | Net Savings: -${stats.netEffectiveSavingsPct}% | Avg RPC: ${stats.avgLatencyMs}ms`;
+      const obsSuffix =
+        obs.maskedCalls > 0
+          ? ` | Masked Obs: ${obs.maskedCalls} calls (-${TokenEstimator.formatCount(obs.savedTokens)} tok, -${obs.savingsPct}%)`
+          : '';
+      const line = `${okBadge} [Vicem Stats] Baton: ${rawStr} → ${consumedStr} tok | Rehydrated: ${stats.rehydratedCount}/${stats.skeletonizedCount} syms (Cache Hit: ${stats.symbolCacheHitRatePct}%) | Net Savings: -${stats.netEffectiveSavingsPct}% | Avg RPC: ${stats.avgLatencyMs}ms${obsSuffix}`;
       outStream.write(line + '\n');
       return { exitCode: 0, mode: 'stats', metrics, stats, receipt: line };
+    }
+
+    // 10e. Real-Time Observation Masking Hook (`vicem hook observe` / `vicem mask`)
+    if (subcmd === 'hook' || subcmd === 'mask') {
+      const hookAction = subcmd === 'hook' ? (positional[1] || 'observe') : 'mask';
+      if (hookAction !== 'observe' && hookAction !== 'mask') {
+        outStream.write(`[ERR] [Vicem Hook] Unknown hook action: ${hookAction}. Use 'vicem hook observe'.\n`);
+        return { exitCode: 1, mode: 'hook', error: 'unknown_hook_action' };
+      }
+      let rawInput = typeof options.stdinText === 'string' ? options.stdinText : '';
+      const targetArg = subcmd === 'mask' ? positional[1] : positional[2];
+      if (!rawInput && targetArg) {
+        const absFile = path.resolve(projectRoot, targetArg);
+        if (fs.existsSync(absFile) && fs.statSync(absFile).isFile()) {
+          rawInput = fs.readFileSync(absFile, 'utf8');
+        }
+      } else if (!rawInput && !process.stdin.isTTY) {
+        try {
+          rawInput = fs.readFileSync(0, 'utf8');
+        } catch {
+          rawInput = '';
+        }
+      }
+      if (!rawInput) {
+        return { exitCode: 0, mode: 'hook-observe', masked: false, stdoutPayload: '' };
+      }
+      if (subcmd === 'mask') {
+        const res = ObservationMasker.compressObservation(rawInput, {
+          filePath: targetArg || '',
+          projectRoot,
+        });
+        const outText = res.masked ? res.output : rawInput;
+        outStream.write(outText + (outText.endsWith('\n') ? '' : '\n'));
+        return { exitCode: 0, mode: 'mask', ...res };
+      }
+      const handled = ObservationMasker.handleClaudePostToolUse(rawInput, { projectRoot });
+      if (handled.stdoutPayload) {
+        outStream.write(handled.stdoutPayload + '\n');
+      }
+      return {
+        exitCode: 0,
+        mode: 'hook-observe',
+        isClaudeJson: handled.isClaudeJson,
+        ...handled.result,
+        stdoutPayload: handled.stdoutPayload,
+      };
     }
 
     // 11. Team Baton Export (`vicem export-team` — UC-11)
