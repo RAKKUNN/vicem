@@ -1350,27 +1350,72 @@ export class SideEffectAnalyzer {
     return SideEffectAnalyzer.EFFECT_ORDER.filter((e) => effects.has(e));
   }
 
+  static SAFE_BUILTIN_CALLS = new Set([
+    'Array', 'Boolean', 'Date', 'Error', 'JSON', 'Map', 'Math', 'Number', 'Object', 'Promise',
+    'RegExp', 'Set', 'String', 'Symbol', 'BigInt', 'Buffer', 'parseInt', 'parseFloat', 'isNaN',
+    'isFinite', 'encodeURIComponent', 'decodeURIComponent', 'encodeURI', 'decodeURI',
+    'len', 'str', 'int', 'float', 'bool', 'list', 'dict', 'set', 'tuple', 'range', 'enumerate',
+    'zip', 'min', 'max', 'sum', 'abs', 'round', 'sorted', 'isinstance', 'hasattr', 'getattr',
+    'print', 'type', 'super', 'make', 'append', 'copy', 'close',
+  ]);
+
+  static findUnresolvedFreeCalls(content, ext, knownSymbols) {
+    const cleaned = SideEffectAnalyzer.stripLexicalNoise(content || '', ext);
+    const bodyStart = cleaned.search(/\{|:\s*(?:\r?\n|$)/);
+    const body = bodyStart >= 0 ? cleaned.slice(bodyStart + 1) : cleaned;
+    const unresolved = [];
+    const callRe = /(?<![.\w$])([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g;
+    let m;
+    while ((m = callRe.exec(body)) !== null) {
+      const name = m[1];
+      if (
+        CodeSkeletonizer.CALL_SKIP_WORDS.has(name) ||
+        SideEffectAnalyzer.SAFE_BUILTIN_CALLS.has(name) ||
+        knownSymbols.has(name)
+      ) {
+        continue;
+      }
+      if (!unresolved.includes(name)) unresolved.push(name);
+    }
+    return unresolved;
+  }
+
   static analyzeAndPropagate(fileEntries, ext = '.js') {
     if (!Array.isArray(fileEntries) || fileEntries.length === 0) return;
     const byName = new Map();
+    const sameFileNames = new Set();
     for (const entry of fileEntries) {
       const direct = SideEffectAnalyzer.extractDirectEffects(entry.content || '', ext);
       entry.directEffects = direct;
       entry._effSet = new Set(direct);
+      sameFileNames.add(entry.symbolName);
       if (!byName.has(entry.symbolName)) byName.set(entry.symbolName, []);
       byName.get(entry.symbolName).push(entry);
     }
 
-    // 2-pass intra-file call-graph propagation so callers of mutating/throwing functions are never mislabeled `pure`
-    for (let pass = 0; pass < 2; pass++) {
+    for (const entry of fileEntries) {
+      const unresolved = SideEffectAnalyzer.findUnresolvedFreeCalls(entry.content || '', ext, sameFileNames);
+      entry.unresolvedCalls = unresolved;
+      entry.hasUnresolvedCalls = unresolved.length > 0;
+    }
+
+    // Fixed-point intra-file call-graph propagation so callers of mutating/unknown functions are never mislabeled `pure`
+    let changed = true;
+    for (let pass = 0; pass < 6 && changed; pass++) {
+      changed = false;
       for (const entry of fileEntries) {
         for (const calleeName of entry.calls || []) {
           const targets = byName.get(calleeName) || [];
           for (const target of targets) {
             for (const eff of target._effSet) {
-              if (SideEffectAnalyzer.PROPAGATABLE_EFFECTS.has(eff)) {
+              if (SideEffectAnalyzer.PROPAGATABLE_EFFECTS.has(eff) && !entry._effSet.has(eff)) {
                 entry._effSet.add(eff);
+                changed = true;
               }
+            }
+            if (target.hasUnresolvedCalls && !entry.hasUnresolvedCalls) {
+              entry.hasUnresolvedCalls = true;
+              changed = true;
             }
           }
         }
@@ -1381,21 +1426,24 @@ export class SideEffectAnalyzer {
       const ordered = SideEffectAnalyzer.EFFECT_ORDER.filter((e) => entry._effSet.has(e));
       delete entry._effSet;
       entry.effects = ordered;
-      // Async-only without side effects is still non-blocking async, not synchronous pure; pure requires 0 effects
-      entry.purity = ordered.length === 0 ? 'pure' : 'impure';
+      entry.purity = ordered.length > 0 ? 'impure' : entry.hasUnresolvedCalls ? 'unknown' : 'pure';
     }
   }
 
   static formatTag(entry, maxEffects = 3) {
-    if (!entry || entry.purity === 'pure' || !Array.isArray(entry.effects) || entry.effects.length === 0) {
-      return 'pure';
+    if (!entry) return 'pure';
+    if (Array.isArray(entry.effects) && entry.effects.length > 0) {
+      return `effects: ${entry.effects.slice(0, maxEffects).join(', ')}`;
     }
-    return `effects: ${entry.effects.slice(0, maxEffects).join(', ')}`;
+    if (entry.purity === 'unknown' || entry.hasUnresolvedCalls) {
+      return 'unknown';
+    }
+    return 'pure';
   }
 
   /**
-   * Propagates side-effects across 1-hop local file imports (`fileA -> fileB`) so cross-file callers
-   * of mutating/throwing functions are never mislabeled `[pure]`.
+   * Multi-hop fixed-point transitive side-effect & unknown-call propagation across local file imports (`A -> B -> C`).
+   * Ensures multi-hop wrappers and unresolved external calls are never optimistically mislabeled `[pure]`.
    */
   static propagateCrossFileEffects(allEntries, fileImportsMap) {
     if (!Array.isArray(allEntries) || allEntries.length === 0 || !(fileImportsMap instanceof Map)) return;
@@ -1405,39 +1453,84 @@ export class SideEffectAnalyzer {
       byFile.get(entry.filePath).push(entry);
     }
 
+    // Re-evaluate unresolved calls per entry against BOTH same-file and resolved imported symbols
     for (const entry of allEntries) {
-      const importedFiles = fileImportsMap.get(entry.filePath);
-      if (!importedFiles || importedFiles.length === 0) continue;
-
-      const candidateMap = new Map();
-      for (const impFile of importedFiles) {
-        for (const target of byFile.get(impFile) || []) {
-          if (target.effects && target.effects.length > 0) {
-            candidateMap.set(target.symbolName, target);
-          }
+      const known = new Set();
+      for (const same of byFile.get(entry.filePath) || []) known.add(same.symbolName);
+      for (const impFile of fileImportsMap.get(entry.filePath) || []) {
+        for (const extEntry of byFile.get(impFile) || []) {
+          known.add(extEntry.symbolName);
         }
       }
-      if (candidateMap.size === 0) continue;
-
       const ext = path.extname(entry.filePath || '').toLowerCase();
-      const cleaned = SideEffectAnalyzer.stripLexicalNoise(entry.content || '', ext);
-      const effSet = new Set(entry.effects || []);
-      const callRe = /\b([A-Za-z0-9_$]+)\s*\(/g;
-      let m;
-      while ((m = callRe.exec(cleaned)) !== null) {
-        const calleeName = m[1];
-        if (calleeName === entry.symbolName || CodeSkeletonizer.CALL_SKIP_WORDS.has(calleeName)) continue;
-        const extTarget = candidateMap.get(calleeName);
-        if (extTarget) {
-          for (const eff of extTarget.effects) {
-            if (SideEffectAnalyzer.PROPAGATABLE_EFFECTS.has(eff)) {
-              effSet.add(eff);
+      const unresolved = SideEffectAnalyzer.findUnresolvedFreeCalls(entry.content || '', ext, known);
+      entry.unresolvedCalls = unresolved;
+      entry.hasUnresolvedCalls = unresolved.length > 0;
+    }
+
+    // Fixed-point propagation across cross-file imports + intra-file calls (up to 8 hops)
+    let changed = true;
+    for (let pass = 0; pass < 8 && changed; pass++) {
+      changed = false;
+      for (const entry of allEntries) {
+        const effSet = new Set(entry.effects || []);
+        const ext = path.extname(entry.filePath || '').toLowerCase();
+        const sameFileEntries = byFile.get(entry.filePath) || [];
+        const sameMap = new Map(sameFileEntries.map((e) => [e.symbolName, e]));
+
+        // Intra-file propagation
+        for (const calleeName of entry.calls || []) {
+          const sameTarget = sameMap.get(calleeName);
+          if (sameTarget) {
+            for (const eff of sameTarget.effects || []) {
+              if (SideEffectAnalyzer.PROPAGATABLE_EFFECTS.has(eff) && !effSet.has(eff)) {
+                effSet.add(eff);
+                changed = true;
+              }
+            }
+            if (sameTarget.hasUnresolvedCalls && !entry.hasUnresolvedCalls) {
+              entry.hasUnresolvedCalls = true;
+              changed = true;
             }
           }
         }
+
+        // Cross-file propagation
+        const importedFiles = fileImportsMap.get(entry.filePath);
+        if (importedFiles && importedFiles.length > 0) {
+          const candidateMap = new Map();
+          for (const impFile of importedFiles) {
+            for (const target of byFile.get(impFile) || []) {
+              candidateMap.set(target.symbolName, target);
+            }
+          }
+          if (candidateMap.size > 0) {
+            const cleaned = SideEffectAnalyzer.stripLexicalNoise(entry.content || '', ext);
+            const callRe = /\b([A-Za-z0-9_$]+)\s*\(/g;
+            let m;
+            while ((m = callRe.exec(cleaned)) !== null) {
+              const calleeName = m[1];
+              if (calleeName === entry.symbolName || CodeSkeletonizer.CALL_SKIP_WORDS.has(calleeName)) continue;
+              const extTarget = candidateMap.get(calleeName);
+              if (extTarget) {
+                for (const eff of extTarget.effects || []) {
+                  if (SideEffectAnalyzer.PROPAGATABLE_EFFECTS.has(eff) && !effSet.has(eff)) {
+                    effSet.add(eff);
+                    changed = true;
+                  }
+                }
+                if (extTarget.hasUnresolvedCalls && !entry.hasUnresolvedCalls) {
+                  entry.hasUnresolvedCalls = true;
+                  changed = true;
+                }
+              }
+            }
+          }
+        }
+
+        entry.effects = SideEffectAnalyzer.EFFECT_ORDER.filter((e) => effSet.has(e));
+        entry.purity = entry.effects.length > 0 ? 'impure' : entry.hasUnresolvedCalls ? 'unknown' : 'pure';
       }
-      entry.effects = SideEffectAnalyzer.EFFECT_ORDER.filter((e) => effSet.has(e));
-      entry.purity = entry.effects.length === 0 ? 'pure' : 'impure';
     }
   }
 }
@@ -4865,14 +4958,14 @@ export class RepoMapCompressor {
         .filter((ln) => {
           const t = ln.trim();
           if (!t) return false;
-          if (t.startsWith('#') && !/^#\s*(?:\[(?:pure|effects:|HOT-EXPANDED)|__VICEM_)/.test(t)) return false;
+          if (t.startsWith('#') && !/^#\s*(?:\[(?:pure|unknown|effects:|HOT-EXPANDED)|__VICEM_)/.test(t)) return false;
           return true;
         })
         .join('\n');
     }
     // C-family: preserve /* __VICEM_... */, /* ... [...] */, /* [HOT-EXPANDED ...] */, strip JSDoc/line comments
     let out = SideEffectAnalyzer.replaceBlockCommentsLinear(skeleton, (m) => {
-      if (m.includes('__VICEM_') || m.includes('[pure]') || m.includes('[effects:') || m.includes('[HOT-EXPANDED') || m.includes('...')) {
+      if (m.includes('__VICEM_') || m.includes('[pure]') || m.includes('[unknown]') || m.includes('[effects:') || m.includes('[HOT-EXPANDED') || m.includes('...')) {
         return m;
       }
       return '';
@@ -7852,7 +7945,7 @@ export class AgentHookInstaller {
 }
 
 export class VicemApp {
-  static HELP_TEXT = `Vicem (v1.4.0) — Zero-Dependency AI Agent Context Baton & Diet Suite
+  static HELP_TEXT = `Vicem (v1.4.1) — Zero-Dependency AI Agent Context Baton & Diet Suite
 
 Usage (Tier 1 — Daily Zero-Config Commands):
   vicem                   Auto-detect active session & pass baton to recommended target

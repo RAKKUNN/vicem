@@ -9,6 +9,9 @@ import {
   CacheTelemetryLedger,
   AgentHookInstaller,
   VicemApp,
+  CodeSkeletonizer,
+  SideEffectAnalyzer,
+  RepoMapCompressor,
 } from '../vicem.mjs';
 
 test('v1.4.0 Upgrade 1: Personalized PageRank (PPR) & Submodular Greedy Selection', () => {
@@ -229,6 +232,72 @@ test('v1.4.0 Upgrade 3: RepoXrayAnalyzer (`vicem xray`) AI-Readiness & Security 
     const cardText = outCard.join('');
     assert.ok(cardText.includes('VICEM X-RAY REPORT:'));
     assert.ok(cardText.includes('AST Purity Index'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('v1.4.1 Soundness Patch: Multi-Hop Fixed-Point Cross-File Propagation & Conservative [unknown] Tagging', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vicem-soundness-'));
+  try {
+    fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+    // 3-hop chain: entry.ts::runPipeline -> mid.ts::stepTwo -> sink.ts::writeDisk
+    fs.writeFileSync(
+      path.join(tmpDir, 'src/sink.ts'),
+      [
+        `import fs from 'node:fs';`,
+        `export function writeDisk(p: string, data: string): void {`,
+        `  const a = p.trim();`,
+        `  const b = data.trim();`,
+        `  fs.writeFileSync(a, b);`,
+        `}`,
+      ].join('\n')
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, 'src/mid.ts'),
+      [
+        `import { writeDisk } from './sink.js';`,
+        `export function stepTwo(p: string, d: string): void {`,
+        `  const k = p.toLowerCase();`,
+        `  const v = d.trim();`,
+        `  writeDisk(k, v);`,
+        `}`,
+      ].join('\n')
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, 'src/entry.ts'),
+      [
+        `import { stepTwo } from './mid.js';`,
+        `export function runPipeline(p: string, d: string): void {`,
+        `  const x = p.trim();`,
+        `  const y = d.trim();`,
+        `  stepTwo(x, y);`,
+        `}`,
+        `export function sneakyWrapper(x: number): number {`,
+        `  const a = x + 1;`,
+        `  const b = externalUnresolvedHelper(a);`,
+        `  return b * 2;`,
+        `}`,
+        `export function pureMath(x: number): number {`,
+        `  const a = Math.max(1, x);`,
+        `  const b = a + 2;`,
+        `  return b * 3;`,
+        `}`,
+      ].join('\n')
+    );
+
+    const mapRes = RepoMapCompressor.buildMap(tmpDir, { persist: false });
+    const entries = mapRes.ledger.entries;
+    const runPipeline = entries.find((e) => e.symbolName === 'runPipeline');
+    const sneaky = entries.find((e) => e.symbolName === 'sneakyWrapper');
+    const pureMath = entries.find((e) => e.symbolName === 'pureMath');
+
+    assert.ok(runPipeline.effects.includes('fs-write'), '3-hop cross-file fs-write must propagate to runPipeline');
+    assert.equal(sneaky.purity, 'unknown', 'Unresolved external call must be flagged unknown, never pure');
+    assert.equal(SideEffectAnalyzer.formatTag(sneaky), 'unknown');
+    assert.ok(mapRes.markdown.includes('sneakyWrapper(x: number): number { /* ... [unknown] */ }'));
+    assert.equal(pureMath.purity, 'pure', 'Safe Math.max pure function remains pure');
+    assert.ok(mapRes.markdown.includes('pureMath(x: number): number { /* ... [pure] */ }'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
