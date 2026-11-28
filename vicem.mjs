@@ -1236,6 +1236,31 @@ export class SideEffectAnalyzer {
     return stripCFamilyChunk(source);
   }
 
+  /**
+   * Linear O(N) block comment (`/* ... *\/`) replacer to avoid polynomial ReDoS on unclosed `/*` inputs.
+   */
+  static replaceBlockCommentsLinear(text, replacer = () => '') {
+    if (!text || typeof text !== 'string') return '';
+    let out = '';
+    let pos = 0;
+    while (pos < text.length) {
+      const start = text.indexOf('/*', pos);
+      if (start === -1) {
+        out += text.slice(pos);
+        break;
+      }
+      out += text.slice(pos, start);
+      const end = text.indexOf('*/', start + 2);
+      if (end === -1) {
+        out += text.slice(start);
+        break;
+      }
+      out += replacer(text.slice(start, end + 2));
+      pos = end + 2;
+    }
+    return out;
+  }
+
   static extractDirectEffects(rawContent, ext = '.js') {
     if (!rawContent || typeof rawContent !== 'string') return [];
     const cleaned = SideEffectAnalyzer.stripLexicalNoise(rawContent, ext);
@@ -1250,7 +1275,7 @@ export class SideEffectAnalyzer {
       /\b(?:writeFileAtomic|ensureVicemDir)\s*\(/.test(cleaned) ||
       /\b(?:os\s*\.\s*(?:remove|unlink|rmdir|makedirs|mkdir|rename|replace|chmod)|shutil\s*\.\s*(?:rmtree|copy|copy2|copytree|move))\s*\(/.test(cleaned) ||
       /\.\s*write_(?:text|bytes)\s*\(/.test(cleaned) ||
-      /\bopen\s*\([^)]*,\s*['"][rwa+bt]*[wa+][rwa+bt]*['"]/.test(cleaned) ||
+      /\bopen\s*\([^)]*,\s*['"][rbt]*[wa+][rwa+bt]*['"]/.test(cleaned) ||
       /\b(?:os\.WriteFile|os\.Remove|os\.RemoveAll|os\.MkdirAll|os\.Rename|ioutil\.WriteFile|fs::write|fs::remove_file|fs::remove_dir_all|fs::create_dir_all|Files\.write|Files\.delete)\b/.test(cleaned)
     ) {
       effects.add('fs-write');
@@ -1280,7 +1305,7 @@ export class SideEffectAnalyzer {
     }
 
     // 4. state (instance/global/env/DB state mutation)
-    const commentFreeRaw = rawContent.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*/g, '');
+    const commentFreeRaw = SideEffectAnalyzer.replaceBlockCommentsLinear(rawContent).replace(/\/\/[^\n]*|#[^\n]*/g, '');
     const hasRealSqlCallInCode = /\.\s*(?:prepare|exec|execute|run|query)\s*\(\s*["'`]/.test(cleaned);
     if (
       /\b(?:this|self|globalThis|window|global)\s*\.\s*[A-Za-z_$][A-Za-z0-9_$]*\s*(?:=|\+=|-=|\*=|\|\|=|&&=|\?\?=)(?!=)/.test(cleaned) ||
@@ -1296,7 +1321,7 @@ export class SideEffectAnalyzer {
     const hasPyReadOpen =
       ext === '.py' &&
       /(?<!\.)\bopen\s*\(/.test(cleaned) &&
-      !/\bopen\s*\([^)]*,\s*['"][rwa+bt]*[wa+][rwa+bt]*['"]/.test(cleaned);
+      !/\bopen\s*\([^)]*,\s*['"][rbt]*[wa+][rwa+bt]*['"]/.test(cleaned);
     if (
       /\bfs\s*\.\s*(?:promises\s*\.\s*)?(?:readFile|readFileSync|existsSync|stat|statSync|lstat|lstatSync|readdir|readdirSync|realpath|realpathSync|access|accessSync|openSync|readSync|createReadStream)\b/.test(cleaned) ||
       /\b(?:os\.path\.(?:exists|isfile|isdir|getsize)|os\.(?:listdir|walk|scandir))\s*\(/.test(cleaned) ||
@@ -1814,8 +1839,7 @@ export class CodeSkeletonizer {
   }
 
   static classifyCBlockHeader(headerText) {
-    const clean = headerText
-      .replace(/\/\*[\s\S]*?\*\//g, '')
+    const clean = SideEffectAnalyzer.replaceBlockCommentsLinear(headerText)
       .replace(/\/\/.*$/gm, '')
       .trim();
     const stmtOnly = CodeSkeletonizer.extractTrailingStatement(clean);
@@ -2444,7 +2468,7 @@ export class DeterministicTaskExtractor {
   static PIVOT_REGEX =
     /(?:^\s*(?:actually|wait,?\s*no|scratch\s+that|forget\s+that|change\s+of\s+plan|on\s+second\s+thought)\b|\b(?:pivot\s+to|switch\s+(?:from\s+\S+\s+)?to|instead\s+of\s+\S+[^.\n]{0,40}\b(?:use|let'?s|switch|build|implement))\b|^\s*(?:아니다|아니야|잠깐,?\s*그거\s*말고|방향을?\s*바꿔|계획\s*변경)|(?:대신|말고)\s+[^\n.]{2,60}(?:로\s*(?:가자|바꾸자|전환|교체|구현)|쓰자|사용하자)|갈아엎|전면\s*교체)/i;
   static USER_DECISION_REGEX =
-    /\b(?:let'?s\s+go\s+with|decided\s+to\s+use|we(?:'ll|\s+will)\s+use\s+\S+\s+(?:instead\s+of|over|because)|choose\s+option\s+[A-Z0-9])\b|(?:[A-Za-z0-9가-힣]+\s*안(?:으로)?\s*(?:가자|선택|결정|채택)|(?:결정|합의|방침)\s*[:：]|[^\n]{2,35}\s*대신\s*[^\n]{2,45}(?:채택|선택|유지|사용|구현))/i;
+    /\b(?:let'?s\s+go\s+with|decided\s+to\s+use|we(?:'ll|\s+will)\s+use\s+\S+\s+(?:instead\s+of|over|because)|choose\s+option\s+[A-Z0-9])\b|(?:(?<![A-Za-z0-9가-힣])[A-Za-z0-9가-힣]+\s*안(?:으로)?\s*(?:가자|선택|결정|채택)|(?:결정|합의|방침)\s*[:：]|[^\n]{2,35}\s*대신\s*[^\n]{2,45}(?:채택|선택|유지|사용|구현))/i;
   static ASSISTANT_DECISION_LINE_REGEX =
     /^\s*(?:[-*•>]\s*)?(?:\*\*)?(?:Decision|Architectural\s+Decision|Chosen\s+Approach|Selected\s+Option|Rationale|결정\s*사항|선택한?\s*방식|설계\s*결정|채택\s*이유)(?:\*\*)?\s*[:：]\s*(.{12,220})$/gim;
 
@@ -4603,7 +4627,7 @@ export class BatonInjectionGuard {
 
   // Layer 2: RuleMount marker spoofing & pseudo-system XML delimiter injection
   static SPOOFED_MOUNT_MARKER_REGEX = /<!--\s*VICEM-BATON-(START|END)\s*-->/gi;
-  static SPOOFED_ROLE_TAG_REGEX = /<\s*(\/?\s*(?:system|instructions|user_rules|developer|important|system_prompt|antml:[a-z0-9_-]+))\s*>/gi;
+  static SPOOFED_ROLE_TAG_REGEX = /<\s*((?:\/\s*)?(?:system|instructions|user_rules|developer|important|system_prompt|antml:[a-z0-9_-]+))\s*>/gi;
 
   // Layer 3: High-confidence imperative instruction-override & shell-exfiltration patterns
   static HIJACK_RULES = [
@@ -4625,7 +4649,7 @@ export class BatonInjectionGuard {
     },
   ];
 
-  static DEFANGED_TOKEN_REGEX = /‹(?:DEFANGED:PROMPT_INJECTION:[A-Z_]+:[0-9a-f]{4}|ESCAPED_TAG:[^›]+)›/;
+  static DEFANGED_TOKEN_REGEX = /‹(?:DEFANGED:PROMPT_INJECTION:[A-Z_]+:[0-9a-f]{4}|ESCAPED_TAG:[^›‹]+)›/;
 
   static stripInvisibleTrojans(text) {
     if (!text || typeof text !== 'string') return { sanitized: '', count: 0 };
@@ -4842,7 +4866,7 @@ export class RepoMapCompressor {
         .join('\n');
     }
     // C-family: preserve /* __VICEM_... */, /* ... [...] */, /* [HOT-EXPANDED ...] */, strip JSDoc/line comments
-    let out = skeleton.replace(/\/\*[\s\S]*?\*\//g, (m) => {
+    let out = SideEffectAnalyzer.replaceBlockCommentsLinear(skeleton, (m) => {
       if (m.includes('__VICEM_') || m.includes('[pure]') || m.includes('[effects:') || m.includes('[HOT-EXPANDED') || m.includes('...')) {
         return m;
       }
