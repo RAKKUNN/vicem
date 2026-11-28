@@ -1840,7 +1840,12 @@ export class CodeSkeletonizer {
 
   static classifyCBlockHeader(headerText) {
     const clean = SideEffectAnalyzer.replaceBlockCommentsLinear(headerText)
-      .replace(/\/\/.*$/gm, '')
+      .split('\n')
+      .map((ln) => {
+        const idx = ln.indexOf('//');
+        return idx >= 0 ? ln.slice(0, idx) : ln;
+      })
+      .join('\n')
       .trim();
     const stmtOnly = CodeSkeletonizer.extractTrailingStatement(clean);
     const collapsed = CodeSkeletonizer.stripNestedParens(stmtOnly)
