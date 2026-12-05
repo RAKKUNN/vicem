@@ -24,7 +24,7 @@ npm test             # Full automated test suite
 If you modified any file tracked in `SHA256SUMS`, regenerate checksums before committing:
 
 ```bash
-shasum -a 256 vicem.mjs vicem-gui.mjs index.html README.md SECURITY.md .agents/skills/vicem/SKILL.md setup.command setup.bat > SHA256SUMS
+shasum -a 256 vicem.mjs vicem-gui.mjs src/core/index.mjs src/ast/index.mjs src/diet/ledger.mjs src/diet/index.mjs src/harvesters/index.mjs src/security/injection.mjs src/security/index.mjs src/baton/telemetry.mjs src/baton/index.mjs src/delivery/index.mjs src/mcp/index.mjs src/cli/index.mjs src/gui/template.mjs index.html README.md SECURITY.md .agents/skills/vicem/SKILL.md scripts/setup.command scripts/setup.bat > SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 ```
 

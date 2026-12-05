@@ -1,8 +1,8 @@
 <p align="left">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./logo-dark-transparent.png" />
-    <source media="(prefers-color-scheme: light)" srcset="./logo-light-transparent.png" />
-    <img src="./logo.png" width="88" height="88" alt="Vicem Logo" />
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-dark-transparent.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/logo-light-transparent.png" />
+    <img src="./assets/logo.png" width="88" height="88" alt="Vicem Logo" />
   </picture>
 </p>
 
@@ -42,11 +42,11 @@
 > ⭐ **Tip:** Click **Star** (top-right) to bookmark this repo for the next time your coding agent hits a 5-hour quota limit or context rot.
 
 <p align="center">
-  <a href="https://rakkunn.github.io/vicem/promo.mp4">
-    <img src="./promo.gif" width="100%" alt="Vicem 15s Relay Promo — Diet the Context, Pass the Baton (Click for 1080p60 with sound)" />
+  <a href="https://rakkunn.github.io/vicem/assets/promo.mp4">
+    <img src="./assets/promo.gif" width="100%" alt="Vicem 15s Relay Promo — Diet the Context, Pass the Baton (Click for 1080p60 with sound)" />
   </a>
   <br />
-  <sub>🎬 <strong>15s Relay Overview</strong> — <a href="https://rakkunn.github.io/vicem/promo.mp4">Watch in 1080p60 with sound (MP4)</a> · <a href="https://rakkunn.github.io/vicem/links.html">All Links &amp; Quick Copy</a></sub>
+  <sub>🎬 <strong>15s Relay Overview</strong> — <a href="https://rakkunn.github.io/vicem/assets/promo.mp4">Watch in 1080p60 with sound (MP4)</a> · <a href="https://rakkunn.github.io/vicem/docs/links.html">All Links &amp; Quick Copy</a></sub>
 </p>
 
 ---
@@ -109,9 +109,9 @@ Add to `~/.cursor/mcp.json`, `~/.codeium/windsurf/mcp_config.json`, or `claude_d
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./gui-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="./gui-light.png" />
-    <img src="./gui-dark.png" width="100%" alt="Vicem Guided Handoff GUI (Dark & Light Mode)" />
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/gui-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/gui-light.png" />
+    <img src="./assets/gui-dark.png" width="100%" alt="Vicem Guided Handoff GUI (Dark & Light Mode)" />
   </picture>
 </p>
 
@@ -217,7 +217,7 @@ npm run bench
 
 ```bash
 git clone https://github.com/RAKKUNN/vicem.git && cd vicem
-./vicem.mjs setup   # or double-click setup.command (macOS/Linux) / setup.bat (Windows)
+./vicem.mjs setup   # or double-click scripts/setup.command (macOS/Linux) / scripts/setup.bat (Windows)
 ```
 For browser-only air-gapped environments without Node.js, open **`index.html`** directly in Chrome, Edge, Brave, or Safari (enforced by `connect-src 'none'` CSP).
 </details>

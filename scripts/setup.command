@@ -1,8 +1,8 @@
 #!/bin/sh
 # Vicem — macOS / Linux 1-Click Setup Launcher
-# Double-click this file in Finder / File Manager or run ./setup.command in your terminal.
+# Double-click this file in Finder / File Manager or run ./scripts/setup.command in your terminal.
 
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1
 chmod +x ./vicem.mjs 2>/dev/null
 node ./vicem.mjs setup || {
   echo "[ERR] Vicem setup failed. Check the error above and try again." >&2

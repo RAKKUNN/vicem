@@ -26,16 +26,14 @@ const SYNC_FILES = [
   'CONTRIBUTING.md',
   '.gitattributes',
   'tsconfig.check.json',
-  'AGENTS.snippet.md',
   'LICENSE',
   'Dockerfile',
-  'setup.command',
-  'setup.bat',
   '.agents/skills/vicem/SKILL.md',
 ];
 
 const SYNC_DIRS = [
   '.github',
+  'assets',
   'docs/adr',
   'docs/i18n',
   'schemas',
@@ -45,9 +43,11 @@ const SYNC_DIRS = [
 ];
 
 const DOC_FILES = [
+  'docs/AGENTS.snippet.md',
   'docs/BENCHMARK.md',
   'docs/COMPATIBILITY.md',
   'docs/EVALUATION.md',
+  'docs/links.html',
 ];
 
 function copyRecursive(src, dst, dryRun, copied) {

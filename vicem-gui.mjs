@@ -55,19 +55,19 @@ const DEFAULT_PROJECT_ROOT =
 
 const LOGO_DARK_PATH =
   [
+    path.resolve(__dirname, 'assets', 'logo-dark-transparent.png'),
+    path.resolve(__dirname, 'release', 'assets', 'logo-dark-transparent.png'),
     path.resolve(__dirname, 'logo-dark-transparent.png'),
-    path.resolve(__dirname, 'release', 'logo-dark-transparent.png'),
-    path.resolve(__dirname, '..', 'logo-dark-transparent.png'),
-    path.resolve(__dirname, '..', 'release', 'logo-dark-transparent.png'),
-  ].find((p) => fs.existsSync(p)) || path.resolve(__dirname, 'logo-dark-transparent.png');
+    path.resolve(__dirname, '..', 'assets', 'logo-dark-transparent.png'),
+  ].find((p) => fs.existsSync(p)) || path.resolve(__dirname, 'assets', 'logo-dark-transparent.png');
 
 const LOGO_LIGHT_PATH =
   [
+    path.resolve(__dirname, 'assets', 'logo-light-transparent.png'),
+    path.resolve(__dirname, 'release', 'assets', 'logo-light-transparent.png'),
     path.resolve(__dirname, 'logo-light-transparent.png'),
-    path.resolve(__dirname, 'release', 'logo-light-transparent.png'),
-    path.resolve(__dirname, '..', 'logo-light-transparent.png'),
-    path.resolve(__dirname, '..', 'release', 'logo-light-transparent.png'),
-  ].find((p) => fs.existsSync(p)) || path.resolve(__dirname, 'logo-light-transparent.png');
+    path.resolve(__dirname, '..', 'assets', 'logo-light-transparent.png'),
+  ].find((p) => fs.existsSync(p)) || path.resolve(__dirname, 'assets', 'logo-light-transparent.png');
 
 export function shortenHome(fullPath, home) {
   if (!fullPath) return '-';

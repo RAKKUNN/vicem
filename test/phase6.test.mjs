@@ -125,9 +125,9 @@ test('Phase 6 - TC-UX-07: QuotaRadar ignores generic "429" test logs & triggers 
 
 test('Phase 6 - Task 6.3: SKILL.md and AGENTS.snippet.md exist and contain valid frontmatter & safety rules', () => {
   const skillPath = path.resolve('.agents/skills/vicem/SKILL.md');
-  const snippetPath = path.resolve('AGENTS.snippet.md');
+  const snippetPath = path.resolve('docs/AGENTS.snippet.md');
   assert.ok(fs.existsSync(skillPath), '.agents/skills/vicem/SKILL.md must exist');
-  assert.ok(fs.existsSync(snippetPath), 'AGENTS.snippet.md must exist');
+  assert.ok(fs.existsSync(snippetPath), 'docs/AGENTS.snippet.md must exist');
 
   const skillText = fs.readFileSync(skillPath, 'utf8').replace(/\r\n/g, '\n');
   assert.ok(skillText.startsWith('---\nname: vicem\ndescription:'));
