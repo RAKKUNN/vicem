@@ -1,6 +1,5 @@
 # Enforce byte-identical LF line endings across all OSes so SHA256SUMS verifies cleanly everywhere
 * text=auto eol=lf
-*.bat text eol=crlf
 *.png binary
 *.gif binary
 *.mp4 binary
