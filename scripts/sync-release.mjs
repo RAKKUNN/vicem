@@ -36,7 +36,9 @@ const SYNC_FILES = [
 
 const SYNC_DIRS = [
   '.github',
+  'docs/adr',
   'docs/i18n',
+  'schemas',
   'scripts',
   'src',
   'test',
@@ -45,6 +47,7 @@ const SYNC_DIRS = [
 const DOC_FILES = [
   'docs/BENCHMARK.md',
   'docs/COMPATIBILITY.md',
+  'docs/EVALUATION.md',
 ];
 
 function copyRecursive(src, dst, dryRun, copied) {

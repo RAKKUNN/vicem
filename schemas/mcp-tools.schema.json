@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rakkunn.github.io/vicem/schemas/mcp-tools.schema.json",
+  "title": "Vicem MCP Server Contract (Tools & Resources)",
+  "type": "object",
+  "required": ["protocolVersions", "tools", "resources"],
+  "properties": {
+    "protocolVersions": {
+      "type": "array",
+      "items": { "enum": ["2024-11-05", "2025-11-25"] }
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "inputSchema"],
+        "properties": {
+          "name": {
+            "enum": [
+              "vicem_create_baton",
+              "vicem_read_baton",
+              "vicem_rehydrate",
+              "vicem_check_guard"
+            ]
+          },
+          "description": { "type": "string" },
+          "inputSchema": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "const": "object" },
+              "properties": { "type": "object" },
+              "required": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["uri", "name", "mimeType"],
+        "properties": {
+          "uri": {
+            "enum": [
+              "vicem://baton/current",
+              "vicem://ledger/index",
+              "vicem://salience/report",
+              "vicem://metrics/cache"
+            ]
+          },
+          "name": { "type": "string" },
+          "mimeType": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rakkunn.github.io/vicem/schemas/baton.schema.json",
+  "title": "Vicem Baton Artifact (.vicem/baton.json)",
+  "type": "object",
+  "required": [
+    "version",
+    "id",
+    "createdAt",
+    "source",
+    "target",
+    "git",
+    "task",
+    "salience",
+    "security",
+    "diet",
+    "undoCommand"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^baton-"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "required": ["agent", "sessionId", "autoDetected"],
+      "properties": {
+        "agent": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "autoDetected": { "type": "boolean" }
+      }
+    },
+    "target": {
+      "type": "object",
+      "required": ["agent", "fuzzyMatchedFrom", "mountedRuleFile"],
+      "properties": {
+        "agent": { "type": "string" },
+        "fuzzyMatchedFrom": { "type": "string" },
+        "mountedRuleFile": { "type": ["string", "null"] }
+      }
+    },
+    "git": {
+      "type": "object",
+      "required": ["branch", "headCommit", "modifiedFiles"],
+      "properties": {
+        "branch": { "type": "string" },
+        "headCommit": { "type": "string" },
+        "modifiedFiles": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "required": ["goal", "immediateNext", "done", "failedAttempts", "constraints", "decisions"],
+      "properties": {
+        "goal": { "type": "string" },
+        "immediateNext": { "type": "array", "items": { "type": "string" } },
+        "done": { "type": "array", "items": { "type": "string" } },
+        "failedAttempts": { "type": "array" },
+        "constraints": { "type": "array" },
+        "decisions": { "type": "array" }
+      }
+    },
+    "salience": {
+      "type": "object",
+      "required": ["scale", "files", "symbols"],
+      "properties": {
+        "scale": { "const": "percentile_0_100" },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["file", "score", "percentile"],
+            "properties": {
+              "file": { "type": "string" },
+              "score": { "type": "number", "minimum": 0 },
+              "percentile": { "type": "number", "minimum": 0, "maximum": 100 }
+            }
+          }
+        },
+        "symbols": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["filePath", "symbolName", "purity", "effects"],
+            "properties": {
+              "filePath": { "type": "string" },
+              "symbolName": { "type": "string" },
+              "purity": { "enum": ["pure", "impure", "unknown"] },
+              "effects": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "required": [
+        "redactedSecretsCount",
+        "defangedInjectionsCount",
+        "boundariesEscapedCount",
+        "trojansStrippedCount"
+      ],
+      "properties": {
+        "redactedSecretsCount": { "type": "integer", "minimum": 0 },
+        "defangedInjectionsCount": { "type": "integer", "minimum": 0 },
+        "boundariesEscapedCount": { "type": "integer", "minimum": 0 },
+        "trojansStrippedCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "diet": {
+      "type": "object",
+      "required": ["rawTokens", "dietTokens", "compressionRatio", "redactedSecretsCount", "buildDurationMs"],
+      "properties": {
+        "rawTokens": { "type": "integer", "minimum": 0 },
+        "dietTokens": { "type": "integer", "minimum": 0 },
+        "compressionRatio": { "type": "number", "minimum": 0, "maximum": 100 },
+        "redactedSecretsCount": { "type": "integer", "minimum": 0 },
+        "buildDurationMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "undoCommand": { "type": "string" }
+  }
+}

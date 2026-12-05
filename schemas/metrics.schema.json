@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rakkunn.github.io/vicem/schemas/metrics.schema.json",
+  "title": "Vicem Cache & Observation Telemetry (.vicem/metrics.json)",
+  "type": "object",
+  "required": [
+    "version",
+    "batonId",
+    "createdAt",
+    "buildDurationMs",
+    "rawTokens",
+    "batonTokens",
+    "elidedTokens",
+    "skeletonizedSymbolsCount",
+    "rehydratedSymbols",
+    "rehydrateCallsCount"
+  ],
+  "properties": {
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+" },
+    "batonId": { "type": ["string", "null"] },
+    "createdAt": { "type": "string" },
+    "buildDurationMs": { "type": "number", "minimum": 0 },
+    "rawTokens": { "type": "integer", "minimum": 0 },
+    "batonTokens": { "type": "integer", "minimum": 0 },
+    "elidedTokens": { "type": "integer", "minimum": 0 },
+    "autoExpandedCount": { "type": "integer", "minimum": 0 },
+    "skeletonizedSymbolsCount": { "type": "integer", "minimum": 0 },
+    "skeletonizedSymbols": { "type": "array", "items": { "type": "string" } },
+    "rehydratedSymbols": { "type": "array", "items": { "type": "string" } },
+    "rehydrateCallsCount": { "type": "integer", "minimum": 0 },
+    "rehydrateResponseTokens": { "type": "integer", "minimum": 0 },
+    "observationMasking": {
+      "type": "object",
+      "properties": {
+        "maskedCalls": { "type": "integer", "minimum": 0 },
+        "rawTokens": { "type": "integer", "minimum": 0 },
+        "maskedTokens": { "type": "integer", "minimum": 0 },
+        "savedTokens": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

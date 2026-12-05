@@ -6,9 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/) and [Keep a C
 ## [Unreleased]
 
 ### Added
+- Formal JSON Schema 2020-12 data contracts (`schemas/`) for `baton.json`, `ledger.json`, `metrics.json`, and MCP tools/resources with zero-dependency validator (`scripts/check-schemas.mjs`).
+- Architecture Decision Records (`docs/adr/0001`–`0004`) documenting zero-dependency DAG boundaries, PPR+Submodular selection, fixed-point effect propagation, and 4-layer prompt-injection defense.
+- Multi-budget Pareto & soundness evaluation suite (`scripts/eval-pareto.mjs`, `docs/EVALUATION.md`) verifying 100% SHA-256 rehydration fidelity and 0% false-pure rate.
+- Acyclic 13-module `src/` architecture with DAG cycle checker (`scripts/check-cycles.mjs`) and JSDoc `checkJs` config (`tsconfig.check.json`).
 - CLI `--version` / `-v` flag (including `--version --json`) powered by unified `VICEM_VERSION` single source of truth.
-- Multi-language README support (`README.md` default English + 10 languages in `docs/i18n/`) with automated CI drift validator (`scripts/check-i18n.mjs`).
-- Benchmark regression gate (`scripts/bench-gate.mjs`), CodeQL workflow (`.github/workflows/codeql.yml`), tag-driven release workflow (`.github/workflows/release.yml`), and deterministic release sync script (`scripts/sync-release.mjs`).
+- Multi-language README support (`README.md` default English + 10 concise translations in `docs/i18n/`) with automated CI drift validator (`scripts/check-i18n.mjs`).
+- Benchmark regression gate (`scripts/bench-gate.mjs`), tag-driven release workflow (`.github/workflows/release.yml`), `.gitattributes` (`eol=lf`), and deterministic release sync script (`scripts/sync-release.mjs`).
 - Repository governance documents (`CHANGELOG.md`, `CONTRIBUTING.md`, Issue & PR templates).
 
 ### Changed

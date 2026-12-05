@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rakkunn.github.io/vicem/schemas/ledger.schema.json",
+  "title": "Vicem Rehydration Ledger (.vicem/ledger.json)",
+  "type": "object",
+  "required": ["batonId", "entries"],
+  "properties": {
+    "batonId": { "type": "string" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "filePath",
+          "symbolName",
+          "startLine",
+          "endLine",
+          "rawSha256",
+          "purity",
+          "effects",
+          "content"
+        ],
+        "properties": {
+          "filePath": { "type": "string" },
+          "symbolName": { "type": "string" },
+          "startLine": { "type": "integer", "minimum": 1 },
+          "endLine": { "type": "integer", "minimum": 1 },
+          "rawSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "purity": { "enum": ["pure", "impure", "unknown"] },
+          "effects": { "type": "array", "items": { "type": "string" } },
+          "calls": { "type": "array", "items": { "type": "string" } },
+          "calledBy": { "type": "array", "items": { "type": "string" } },
+          "autoExpanded": { "type": "boolean" },
+          "content": { "type": "string" }
+        }
+      }
+    }
+  }
+}

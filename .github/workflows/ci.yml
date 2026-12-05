@@ -29,8 +29,12 @@ jobs:
           npm run guard
       - name: Validate multi-language README parity (11 languages)
         run: npm run check:i18n
-      - name: Enforce NTR/CHR benchmark regression gate
-        run: npm run bench:gate
+      - name: Validate JSON Schema data contracts
+        run: npm run check:schemas
+      - name: Enforce NTR/CHR benchmark & Pareto soundness gates
+        run: |
+          npm run bench:gate
+          npm run eval:pareto
 
   test:
     name: Test Matrix (${{ matrix.os }} / Node ${{ matrix.node }})
