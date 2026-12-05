@@ -122,20 +122,24 @@ export class ContextFileRanker {
     const imports = new Set();
     if (!content || typeof content !== 'string') return [];
 
-    // 1. JS/TS import/export from & require()
-    const jsRegex = /(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']|require\(\s*["']([^"']+)["']\s*\)/g;
-    let m;
-    while ((m = jsRegex.exec(content)) !== null) {
-      const spec = m[1] || m[2];
-      const resolved = ContextFileRanker.resolveImportCandidate(projectRoot, relFilePath, spec);
-      if (resolved) imports.add(resolved);
+    // 1. JS/TS import/export from & require() (linear-time, ReDoS-free)
+    const fromRegex = /\bfrom\s+["']([^"'\r\n]+)["']/g;
+    const bareImportRegex = /\bimport\s+["']([^"'\r\n]+)["']/g;
+    const reqRegex = /\brequire\(\s*["']([^"'\r\n]+)["']\s*\)/g;
+    for (const rx of [fromRegex, bareImportRegex, reqRegex]) {
+      let m;
+      while ((m = rx.exec(content)) !== null) {
+        const resolved = ContextFileRanker.resolveImportCandidate(projectRoot, relFilePath, m[1]);
+        if (resolved) imports.add(resolved);
+      }
     }
 
     // 2. Python relative imports (`from .types import ...`)
     if (relFilePath.endsWith('.py')) {
       const pyRegex = /^\s*from\s+(\.[A-Za-z0-9_.]+)\s+import\b/gm;
-      while ((m = pyRegex.exec(content)) !== null) {
-        const resolved = ContextFileRanker.resolveImportCandidate(projectRoot, relFilePath, m[1]);
+      let pm;
+      while ((pm = pyRegex.exec(content)) !== null) {
+        const resolved = ContextFileRanker.resolveImportCandidate(projectRoot, relFilePath, pm[1]);
         if (resolved) imports.add(resolved);
       }
     }
@@ -367,11 +371,25 @@ export class ContextFileRanker {
 
     const scoredFromError = new Set();
     const scoredFromPrompt = new Set();
-    const fileMentionRegex = /([A-Za-z0-9_./-]+\.[A-Za-z0-9]{1,8})\b/g;
+    const extractFileTokens = (text) => {
+      if (!text || typeof text !== 'string') return [];
+      const out = [];
+      const tokens = text.split(/[\s'"`()\[\]{},;:<>|]+/);
+      for (const rawTok of tokens) {
+        if (!rawTok || rawTok.length > 260) continue;
+        const tok = rawTok.startsWith('./') ? rawTok.slice(2) : rawTok;
+        const dotIdx = tok.lastIndexOf('.');
+        if (dotIdx <= 0 || dotIdx >= tok.length - 1) continue;
+        const ext = tok.slice(dotIdx + 1);
+        if (ext.length < 1 || ext.length > 8 || !/^[A-Za-z0-9]+$/.test(ext)) continue;
+        if (!/^[A-Za-z0-9_./-]+$/.test(tok)) continue;
+        out.push(tok);
+      }
+      return out;
+    };
 
     if (errorLog && typeof errorLog === 'string') {
-      for (const m of errorLog.matchAll(fileMentionRegex)) {
-        const cand = m[1].replace(/^\.\//, '');
+      for (const cand of extractFileTokens(errorLog)) {
         if (!scoredFromError.has(cand)) {
           scoredFromError.add(cand);
           addScore(cand, 100, 'error_log');
@@ -380,8 +398,7 @@ export class ContextFileRanker {
     }
 
     if (promptCorpus) {
-      for (const m of promptCorpus.matchAll(fileMentionRegex)) {
-        const cand = m[1].replace(/^\.\//, '');
+      for (const cand of extractFileTokens(promptCorpus)) {
         if (!scoredFromPrompt.has(cand)) {
           scoredFromPrompt.add(cand);
           addScore(cand, 80, 'prompt_mention');

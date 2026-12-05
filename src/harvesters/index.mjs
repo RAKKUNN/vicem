@@ -18,12 +18,24 @@ import {
  * Task 3.1: Git Context Collector with Graceful Non-Git Fallback (SRS C-03)
  */
 export class GitCollector {
+  static ALLOWED_SUBCOMMANDS = new Set(['status', 'diff', 'log', 'rev-parse']);
+
   static execGit(args, cwd) {
+    if (!Array.isArray(args) || args.length === 0) return null;
+    const subcmd = String(args[0] || '');
+    if (!GitCollector.ALLOWED_SUBCOMMANDS.has(subcmd)) return null;
+    const safeArgs = [];
+    for (const a of args) {
+      const s = String(a ?? '');
+      if (/[\r\n\0]/.test(s) || /^--upload-pack|^--exec|^--receive-pack/i.test(s)) return null;
+      safeArgs.push(s);
+    }
     try {
-      const res = childProcess.spawnSync('git', args, {
+      const res = childProcess.spawnSync('git', safeArgs, {
         cwd,
         encoding: 'utf8',
         timeout: 4000,
+        shell: false,
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       if (res.status !== 0) return null;

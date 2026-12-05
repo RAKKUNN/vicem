@@ -798,15 +798,24 @@ export class UrlPrefillAdapter {
   }
 
   static openExternal(urlOrUri) {
-    const opener =
-      process.platform === 'darwin'
-        ? 'open'
-        : process.platform === 'win32'
-          ? 'cmd'
-          : 'xdg-open';
-    const args = process.platform === 'win32' ? ['/c', 'start', '', urlOrUri] : [urlOrUri];
+    if (typeof urlOrUri !== 'string') return false;
+    const cleaned = urlOrUri.trim();
+    if (!cleaned || /[\r\n\0]/.test(cleaned)) return false;
+    const isAllowedScheme = /^(?:https?:|antigravity-ide:|cursor:|windsurf:|vscode:|file:)/i.test(cleaned);
+    const isLocalFile = !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(cleaned) || /^[A-Za-z]:[\\/]/.test(cleaned);
+    if (!isAllowedScheme && !isLocalFile) return false;
     try {
-      childProcess.spawnSync(opener, args, { stdio: 'ignore', timeout: 3000 });
+      if (process.platform === 'darwin') {
+        childProcess.spawnSync('open', [cleaned], { stdio: 'ignore', timeout: 3000, shell: false });
+      } else if (process.platform === 'win32') {
+        childProcess.spawnSync('rundll32.exe', ['url.dll,FileProtocolHandler', cleaned], {
+          stdio: 'ignore',
+          timeout: 3000,
+          shell: false,
+        });
+      } else {
+        childProcess.spawnSync('xdg-open', [cleaned], { stdio: 'ignore', timeout: 3000, shell: false });
+      }
       return true;
     } catch {
       return false;
@@ -994,11 +1003,26 @@ export class SmartPatchApplier {
 export class WebLandAdapter {
   static extractCodeBlocks(markdownText) {
     const blocks = [];
-    const regex = /```([A-Za-z0-9_+-]*)(?:[ \t]+([^\n`]+))?\r?\n([\s\S]*?)```/g;
-    let match;
-    while ((match = regex.exec(String(markdownText ?? ''))) !== null) {
-      let fileHint = (match[2] || '').trim() || null;
-      const code = match[3];
+    const text = String(markdownText ?? '');
+    let pos = 0;
+    while (pos < text.length) {
+      const openIdx = text.indexOf('```', pos);
+      if (openIdx === -1) break;
+      const lineEnd = text.indexOf('\n', openIdx + 3);
+      if (lineEnd === -1) break;
+      const header = text.slice(openIdx + 3, lineEnd).replace(/\r$/, '');
+      if (header.includes('`')) {
+        pos = openIdx + 3;
+        continue;
+      }
+      const closeIdx = text.indexOf('```', lineEnd + 1);
+      if (closeIdx === -1) break;
+      const code = text.slice(lineEnd + 1, closeIdx);
+      pos = closeIdx + 3;
+
+      const headerMatch = header.match(/^([A-Za-z0-9_+-]*)(?:[ \t]+(.+))?$/);
+      const lang = (headerMatch ? headerMatch[1] || '' : '').trim();
+      let fileHint = headerMatch && headerMatch[2] ? headerMatch[2].trim() || null : null;
       if (!fileHint) {
         // Also detect `// File: path/to/file.ts` or `+++ b/path/to/file.ts` inside the first 2 lines
         const firstLines = code.split(/\r?\n/).slice(0, 3).join('\n');
@@ -1010,7 +1034,7 @@ export class WebLandAdapter {
         }
       }
       blocks.push({
-        lang: (match[1] || '').trim(),
+        lang,
         fileHint,
         code,
       });

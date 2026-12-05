@@ -62,7 +62,9 @@ export class NoiseGate {
   }
 
   static globToRegExp(glob) {
-    let clean = glob.replace(/^\/+/, '').replace(/\/+$/, '');
+    let clean = String(glob || '');
+    while (clean.startsWith('/')) clean = clean.slice(1);
+    while (clean.endsWith('/')) clean = clean.slice(0, -1);
     let escaped = clean
       .replace(/[.+^${}()|[\]\\]/g, '\\$&')
       .replace(/\*\*/g, '.*')
@@ -496,9 +498,20 @@ export class DataSampler {
     for (const stmt of statements) {
       const clean = stmt.trim();
       if (!clean) continue;
-      const withoutComments = clean
-        .replace(/^(?:\s*(?:--[^\r\n]*(?:\r?\n|$)|\/\*[\s\S]*?\*\/))+/, '')
-        .trim();
+      let idx = 0;
+      while (idx < clean.length) {
+        while (idx < clean.length && /\s/.test(clean[idx])) idx++;
+        if (clean.startsWith('--', idx)) {
+          const nl = clean.indexOf('\n', idx);
+          idx = nl === -1 ? clean.length : nl + 1;
+        } else if (clean.startsWith('/*', idx)) {
+          const end = clean.indexOf('*/', idx + 2);
+          idx = end === -1 ? clean.length : end + 2;
+        } else {
+          break;
+        }
+      }
+      const withoutComments = clean.slice(idx).trim();
       if (/^(?:CREATE|ALTER|DROP|COMMENT\s+ON)\b/i.test(withoutComments)) {
         ddlKept.push(clean + ';');
       } else if (/^(?:INSERT\s+INTO|COPY\s+)/i.test(withoutComments)) {

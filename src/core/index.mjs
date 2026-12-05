@@ -64,11 +64,19 @@ export function matchesProjectPathBoundary(haystack, projectRoot) {
   if (!haystack || !projectRoot || typeof haystack !== 'string' || typeof projectRoot !== 'string') {
     return false;
   }
-  const normRoot = projectRoot.replace(/[\\/]+/g, '/').replace(/\/+$/, '');
+  let normRoot = projectRoot.replace(/[\\/]+/g, '/');
+  while (normRoot.endsWith('/')) normRoot = normRoot.slice(0, -1);
   if (!normRoot) return false;
-  const escaped = normRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(`${escaped}(?![A-Za-z0-9_.-])`, process.platform === 'win32' ? 'i' : '');
-  return re.test(haystack.replace(/[\\/]+/g, '/'));
+  const normHay = haystack.replace(/[\\/]+/g, '/');
+  const needle = process.platform === 'win32' ? normRoot.toLowerCase() : normRoot;
+  const target = process.platform === 'win32' ? normHay.toLowerCase() : normHay;
+  let pos = 0;
+  while ((pos = target.indexOf(needle, pos)) !== -1) {
+    const nextCh = target[pos + needle.length];
+    if (!nextCh || !/[A-Za-z0-9_.-]/.test(nextCh)) return true;
+    pos += 1;
+  }
+  return false;
 }
 
 /**

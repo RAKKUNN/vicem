@@ -1057,12 +1057,14 @@ export class CodeSkeletonizer {
       let sigEndLine = i;
       let parenBalance = 0;
       while (sigEndLine < lines.length) {
-        const lineNoComment = lines[sigEndLine].replace(/#.*$/, '');
+        const rawLine = lines[sigEndLine];
+        const hashIdx = rawLine.indexOf('#');
+        const lineNoComment = hashIdx === -1 ? rawLine : rawLine.slice(0, hashIdx);
         for (const ch of lineNoComment) {
           if (ch === '(') parenBalance++;
           else if (ch === ')') parenBalance = Math.max(0, parenBalance - 1);
         }
-        if (parenBalance === 0 && /:\s*$/.test(lineNoComment)) {
+        if (parenBalance === 0 && lineNoComment.trimEnd().endsWith(':')) {
           break;
         }
         sigEndLine++;
@@ -1112,7 +1114,8 @@ export class CodeSkeletonizer {
           break;
         }
 
-        const noComment = trimmed.replace(/#.*$/, '');
+        const hashIdx = trimmed.indexOf('#');
+        const noComment = hashIdx === -1 ? trimmed : trimmed.slice(0, hashIdx);
         for (const d of ['"""', "'''"]) {
           if (countUnescapedDelim(noComment, d) % 2 === 1) {
             docDelim = d;
