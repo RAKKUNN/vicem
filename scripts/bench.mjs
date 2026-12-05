@@ -29,11 +29,29 @@ function buildPolyglotFixtures(sandboxDir) {
   fs.mkdirSync(path.join(sandboxDir, 'src'), { recursive: true });
   fs.mkdirSync(path.join(sandboxDir, 'app'), { recursive: true });
 
-  // Copy real vicem.mjs core slice (~220KB real-world multi-class JS/ESM codebase)
-  const realVicem = fs.readFileSync(path.join(REPO_ROOT, 'vicem.mjs'), 'utf8');
-  // Use a deterministic 180KB prefix ending cleanly at a top-level boundary (<=256KB ranker cap)
-  const cutIdx = realVicem.indexOf('\nexport class McpServerAdapter');
-  const coreSlice = cutIdx > 0 ? realVicem.slice(0, cutIdx) : realVicem.slice(0, 180_000);
+  // Copy real Vicem core modules (~220KB real-world multi-class JS/ESM codebase)
+  const coreModuleFiles = [
+    'core/index.mjs',
+    'diet/index.mjs',
+    'diet/ledger.mjs',
+    'ast/index.mjs',
+    'harvesters/index.mjs',
+    'baton/telemetry.mjs',
+    'baton/index.mjs',
+    'security/injection.mjs',
+    'security/index.mjs',
+    'delivery/index.mjs',
+  ];
+  const srcRoot = path.join(REPO_ROOT, 'src');
+  const realVicem = fs.existsSync(path.join(srcRoot, 'core', 'index.mjs'))
+    ? coreModuleFiles
+        .filter((f) => fs.existsSync(path.join(srcRoot, f)))
+        .map((f) => fs.readFileSync(path.join(srcRoot, f), 'utf8'))
+        .join('\n')
+    : fs.readFileSync(path.join(REPO_ROOT, 'vicem.mjs'), 'utf8');
+  // Use a deterministic <=240KB slice ending cleanly at a top-level class boundary (<=256KB ranker cap)
+  const cutIdx = realVicem.indexOf('\nexport class UxFormatter');
+  const coreSlice = cutIdx > 0 ? realVicem.slice(0, cutIdx) : realVicem.slice(0, 220_000);
   fs.writeFileSync(path.join(sandboxDir, 'src', 'engine.mjs'), coreSlice + '\n', 'utf8');
 
   // Realistic TypeScript auth/audit service with mixed pure + side-effecting functions

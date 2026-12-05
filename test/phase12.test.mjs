@@ -48,9 +48,11 @@ npx lint-staged
     const countMarkers = afterInstall.split(GitHookInstaller.HOOK_START).length - 1;
     assert.equal(countMarkers, 1, 'Running `vicem init` multiple times must be 100% idempotent');
 
-    // Check executable permission bit
-    const mode = fs.statSync(hookFile).mode & 0o111;
-    assert.ok(mode !== 0, 'pre-commit hook must have executable permission (0o755)');
+    // Check executable permission bit (POSIX only; NTFS has no 0o111 mode bits)
+    if (process.platform !== 'win32') {
+      const mode = fs.statSync(hookFile).mode & 0o111;
+      assert.ok(mode !== 0, 'pre-commit hook must have executable permission (0o755)');
+    }
 
     // Run `vicem init --uninstall` and verify 0-byte diff against original huskyHook
     await VicemApp.run(['init', '--uninstall'], {

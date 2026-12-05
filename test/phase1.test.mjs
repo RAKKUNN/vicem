@@ -106,6 +106,16 @@ test('TC-SEC-02: Zero-Network static verification & Credential file blacklist', 
   assert.equal(isCredentialFile('/Users/test/.ssh/id_ed25519'), true);
   assert.equal(isCredentialFile('src/auth.ts'), false);
 
-  const src = fs.readFileSync(new URL('../vicem.mjs', import.meta.url), 'utf8');
-  assert.equal(/node:(?:http|https|net|dgram|tls|dns)/.test(src), false);
+  const corePaths = [
+    new URL('../vicem.mjs', import.meta.url),
+    ...['core', 'ast', 'diet', 'harvesters', 'security', 'baton', 'delivery', 'mcp', 'cli'].map(
+      (m) => new URL(`../src/${m}/index.mjs`, import.meta.url)
+    ),
+  ];
+  for (const p of corePaths) {
+    if (fs.existsSync(p)) {
+      const src = fs.readFileSync(p, 'utf8');
+      assert.equal(/node:(?:http|https|net|dgram|tls|dns)/.test(src), false, `Zero-network violation in ${p}`);
+    }
+  }
 });

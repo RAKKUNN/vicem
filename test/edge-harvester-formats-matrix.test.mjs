@@ -101,7 +101,7 @@ test('Project Path Boundary & Encoding Matrix — strict prefix isolation vs sib
   await t.test('1.4 encodeClaudeProjectDir and getGeminiProjectHash determinism', () => {
     const p1 = '/Users/syslab/Documents/antigravity/delightful-euclid';
     const encoded = encodeClaudeProjectDir(p1);
-    assert.equal(encoded, '-Users-syslab-Documents-antigravity-delightful-euclid');
+    assert.match(encoded, /^(?:[A-Za-z]-)?-Users-syslab-Documents-antigravity-delightful-euclid$/);
     assert.ok(!encoded.includes('/'));
 
     const h1 = getGeminiProjectHash(p1);

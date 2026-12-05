@@ -24,6 +24,7 @@ const SYNC_FILES = [
   'SHA256SUMS',
   'CHANGELOG.md',
   'CONTRIBUTING.md',
+  'tsconfig.check.json',
   'AGENTS.snippet.md',
   'LICENSE',
   'Dockerfile',
@@ -36,6 +37,7 @@ const SYNC_DIRS = [
   '.github',
   'docs/i18n',
   'scripts',
+  'src',
   'test',
 ];
 

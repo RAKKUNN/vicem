@@ -750,10 +750,10 @@ test('CLI Matrix [ClipboardAdapter OSC 52 & UrlPrefillAdapter]: 512KiB chunk cei
   assert.equal(fallbackRes.url, 'https://claude.ai/new');
 
   // 4. IDE Deep-Link URI generation
-  assert.match(UrlPrefillAdapter.buildIdeDeepLink('antigravity', '/repo'), /^antigravity-ide:\/\/file\/repo\/\.vicem\/BATON\.md$/);
-  assert.match(UrlPrefillAdapter.buildIdeDeepLink('cursor', '/repo'), /^cursor:\/\/file\/repo\/\.vicem\/BATON\.md$/);
-  assert.match(UrlPrefillAdapter.buildIdeDeepLink('windsurf', '/repo'), /^windsurf:\/\/file\/repo\/\.vicem\/BATON\.md$/);
-  assert.match(UrlPrefillAdapter.buildIdeDeepLink('vscode', '/repo'), /^vscode:\/\/file\/repo\/\.vicem\/BATON\.md$/);
+  assert.match(UrlPrefillAdapter.buildIdeDeepLink('antigravity', '/repo'), /^antigravity-ide:\/\/file\/(?:[A-Za-z]:\/)?repo\/\.vicem\/BATON\.md$/);
+  assert.match(UrlPrefillAdapter.buildIdeDeepLink('cursor', '/repo'), /^cursor:\/\/file\/(?:[A-Za-z]:\/)?repo\/\.vicem\/BATON\.md$/);
+  assert.match(UrlPrefillAdapter.buildIdeDeepLink('windsurf', '/repo'), /^windsurf:\/\/file\/(?:[A-Za-z]:\/)?repo\/\.vicem\/BATON\.md$/);
+  assert.match(UrlPrefillAdapter.buildIdeDeepLink('vscode', '/repo'), /^vscode:\/\/file\/(?:[A-Za-z]:\/)?repo\/\.vicem\/BATON\.md$/);
 });
 
 // ============================================================================

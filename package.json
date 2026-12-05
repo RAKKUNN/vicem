@@ -12,6 +12,7 @@
   "files": [
     "vicem.mjs",
     "vicem-gui.mjs",
+    "src",
     "index.html",
     "logo-dark-transparent.png",
     "logo-light-transparent.png",
@@ -28,6 +29,7 @@
     "scripts/bench.mjs",
     "scripts/bench-gate.mjs",
     "scripts/check-i18n.mjs",
+    "scripts/check-cycles.mjs",
     "docs/COMPATIBILITY.md",
     "docs/BENCHMARK.md",
     "docs/i18n"
@@ -39,12 +41,13 @@
   },
   "author": "Rakkunn",
   "scripts": {
-    "build": "node --check ./vicem.mjs && node --check ./vicem-gui.mjs && node --check ./scripts/bench.mjs && node --check ./scripts/bench-gate.mjs && node --check ./scripts/check-i18n.mjs && node --check ./scripts/sync-release.mjs",
+    "build": "node --check ./vicem.mjs && node --check ./vicem-gui.mjs && node --check ./scripts/bench.mjs && node --check ./scripts/bench-gate.mjs && node --check ./scripts/check-i18n.mjs && node --check ./scripts/check-cycles.mjs && node --check ./scripts/sync-release.mjs",
     "start": "node ./vicem.mjs mcp-server",
     "test": "node --test --test-timeout=60000 test/*.test.mjs",
     "bench": "node ./scripts/bench.mjs",
     "bench:gate": "node ./scripts/bench-gate.mjs",
     "check:i18n": "node ./scripts/check-i18n.mjs",
+    "check:cycles": "node ./scripts/check-cycles.mjs",
     "sync:release": "node ./scripts/sync-release.mjs",
     "doctor": "node ./vicem.mjs doctor",
     "guard": "node ./vicem.mjs guard",

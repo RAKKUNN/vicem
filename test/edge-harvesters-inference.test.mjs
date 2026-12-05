@@ -82,9 +82,9 @@ describe('Edge Suite 3A: JSONL Readers, SQLite WAL Snapshot & Path Encoding Help
   });
 
   it('encodeClaudeProjectDir and getGeminiProjectHash produce deterministic, cross-platform safe identifiers', () => {
-    assert.equal(
+    assert.match(
       encodeClaudeProjectDir('/Users/syslab/Documents/my_project.v2'),
-      '-Users-syslab-Documents-my-project-v2'
+      /^(?:[A-Za-z]-)?-Users-syslab-Documents-my-project-v2$/
     );
     const h1 = getGeminiProjectHash('/Users/syslab/Documents/project');
     const h2 = getGeminiProjectHash('/Users/syslab/Documents/project');
