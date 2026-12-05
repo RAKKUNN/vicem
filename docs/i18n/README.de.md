@@ -1,4 +1,4 @@
-<!-- vicem-i18n: lang=de source=README.md version=1.4.1 -->
+<!-- vicem-i18n: lang=de source=README.md version=1.5.0 -->
 # Vicem
 
 Abhängigkeitsfreies Offline-Werkzeug für Kontextkomprimierung und Session-Übergaben zwischen KI-Coding-Agenten (CLI · MCP-Server · lokale GUI).  

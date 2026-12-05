@@ -7,7 +7,7 @@ export const VICEM_VERSION = (() => {
     const pkg = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
     if (pkg && typeof pkg.version === 'string' && pkg.version.trim()) return pkg.version.trim();
   } catch {}
-  return '1.4.1';
+  return '1.5.0';
 })();
 
 // Suppress ExperimentalWarning (e.g. node:sqlite) from polluting stdout/stderr

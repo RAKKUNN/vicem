@@ -1,4 +1,4 @@
-<!-- vicem-i18n: lang=ko source=README.md version=1.4.1 -->
+<!-- vicem-i18n: lang=ko source=README.md version=1.5.0 -->
 # Vicem
 
 Zero-dependency, zero-network AI 에이전트 컨텍스트 압축 및 세션 핸드오프 도구 (CLI · MCP 서버 · 로컬 GUI).  

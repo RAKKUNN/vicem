@@ -1,4 +1,4 @@
-<!-- vicem-i18n: lang=fr source=README.md version=1.4.1 -->
+<!-- vicem-i18n: lang=fr source=README.md version=1.5.0 -->
 # Vicem
 
 Outil sans dépendance et sans appel réseau pour compresser le contexte et transférer une session entre agents IA (CLI · serveur MCP · GUI locale).  

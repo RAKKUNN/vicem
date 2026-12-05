@@ -1,4 +1,4 @@
-<!-- vicem-i18n: lang=zh-CN source=README.md version=1.4.1 -->
+<!-- vicem-i18n: lang=zh-CN source=README.md version=1.5.0 -->
 # Vicem
 
 零依赖、零网络调用的 AI 编程代理上下文压缩与会话交接工具（CLI · MCP 服务器 · 本地 GUI）。  

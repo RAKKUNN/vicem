@@ -1,4 +1,4 @@
-<!-- vicem-i18n: lang=pt-BR source=README.md version=1.4.1 -->
+<!-- vicem-i18n: lang=pt-BR source=README.md version=1.5.0 -->
 # Vicem
 
 Ferramenta sem dependências e sem chamadas de rede para compressão de contexto e handoff entre agentes de IA (CLI · servidor MCP · GUI local).  

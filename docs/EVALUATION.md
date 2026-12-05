@@ -1,4 +1,4 @@
-# Vicem v1.4.1 — Multi-Budget Pareto & Soundness Evaluation
+# Vicem v1.5.0 — Multi-Budget Pareto & Soundness Evaluation
 
 > Reproducible local evaluation (`npm run eval:pareto`) on Node `v25.9.0` (`darwin-arm64`), `0` dependencies, `0` network calls.
 
@@ -16,7 +16,7 @@ Measured across Vicem's real `src/` modules + multi-hop TypeScript & Python fixt
 
 ```mermaid
 xychart-beta
-    title "Baton Tokens vs. Budget Ceiling (v1.4.1)"
+    title "Baton Tokens vs. Budget Ceiling (v1.5.0)"
     x-axis ["1.0k", "2.0k", "4.0k", "8.0k", "16.0k"]
     y-axis "Baton Tokens" 0 --> 12000
     bar [2022, 3369, 4130, 7530, 7530]

@@ -1,4 +1,4 @@
-<!-- vicem-i18n: lang=ru source=README.md version=1.4.1 -->
+<!-- vicem-i18n: lang=ru source=README.md version=1.5.0 -->
 # Vicem
 
 Инструмент без зависимостей и сетевых вызовов для сжатия контекста и передачи сессий между ИИ-агентами (CLI · MCP-сервер · локальный GUI).  

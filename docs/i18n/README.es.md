@@ -1,4 +1,4 @@
-<!-- vicem-i18n: lang=es source=README.md version=1.4.1 -->
+<!-- vicem-i18n: lang=es source=README.md version=1.5.0 -->
 # Vicem
 
 Herramienta sin dependencias y sin llamadas de red para comprimir contexto y transferir sesiones entre agentes de IA (CLI · servidor MCP · GUI local).  

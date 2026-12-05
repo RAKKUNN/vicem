@@ -14,7 +14,7 @@
   <a href="https://mcp.so/servers/vicem"><img src="https://img.shields.io/badge/MCP.so-Listed-0F172A?logo=modelcontextprotocol&logoColor=white" alt="Listed on MCP.so" /></a>
   <a href="https://mcpservers.org/servers/rakkunn/vicem"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org" /></a>
   <a href="https://www.npmjs.com/package/vicem-cli"><img src="https://img.shields.io/npm/v/vicem-cli?color=CB3837&label=npm%20(vicem-cli)" alt="npm vicem-cli" /></a>
-  <a href="https://github.com/RAKKUNN/vicem/releases/tag/v1.4.1"><img src="https://img.shields.io/badge/release-v1.4.1-10B981" alt="Release v1.4.1" /></a>
+  <a href="https://github.com/RAKKUNN/vicem/releases/tag/v1.5.0"><img src="https://img.shields.io/badge/release-v1.5.0-10B981" alt="Release v1.5.0" /></a>
   <img src="https://img.shields.io/badge/dependencies-0-3B82F6" alt="Zero Dependencies" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-F59E0B" alt="MIT License" /></a>
 </p>
@@ -147,7 +147,7 @@ export async function verifySessionToken(rawToken: string, secret: string): Prom
 
 When the receiving agent actually needs to edit `verifySessionToken`, it calls the MCP tool **`vicem_rehydrate("src/auth.ts", "verifySessionToken")`** (optionally with `include_callees: true`) for SHA-256-checked, secret-redacted AST rehydration on demand — while `.vicem/metrics.json` (`vicem stats`) tracks your live **Skeleton Cache Hit Rate (`CHR`)** and **Net Token Reduction (`NTR`)** ([see full benchmark & break-even curve](./docs/BENCHMARK.md)).
 
-| Pipeline Stage | Before Vicem (Raw Session) | After Vicem Baton & Diet (v1.4.1) | Measured Impact |
+| Pipeline Stage | Before Vicem (Raw Session) | After Vicem Baton & Diet (v1.5.0) | Measured Impact |
 | :--- | :--- | :--- | :--- |
 | **1. Session Handoff** | 40+ turns of raw JSONL / SQLite history locked in one tool | Extracts `Goal`, `Done`, `Failed Attempts`, `Immediate NEXT` & `git diff` into `.vicem/BATON.md` | **< 3s handoff** across 12+ CLI, IDE & Web AI agents |
 | **2. Side-Effect AST + PPR/Submodular Engine** | Full source files with unchanged function bodies (`~71,400 tok`) | Personalized PageRank + Submodular Greedy file selection; signatures + `[pure]` / `[effects: ...]` tags; bodies in `.vicem/ledger.json` | **91.8–100% cache hit rate**, **-85.6% to -92.4% net tokens** ([eval](./docs/BENCHMARK.md)) |

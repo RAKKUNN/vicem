@@ -1,4 +1,4 @@
-<!-- vicem-i18n: lang=zh-TW source=README.md version=1.4.1 -->
+<!-- vicem-i18n: lang=zh-TW source=README.md version=1.5.0 -->
 # Vicem
 
 零相依套件、零網路呼叫的 AI 開發代理上下文壓縮與工作階段交接工具（CLI · MCP 伺服器 · 本地 GUI）。  

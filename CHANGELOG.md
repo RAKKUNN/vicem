@@ -5,11 +5,13 @@ This project adheres to [Semantic Versioning](https://semver.org/) and [Keep a C
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-05
+
 ### Added
+- Acyclic 13-module `src/` architecture with DAG cycle checker (`scripts/check-cycles.mjs`) and JSDoc `checkJs` config (`tsconfig.check.json`).
 - Formal JSON Schema 2020-12 data contracts (`schemas/`) for `baton.json`, `ledger.json`, `metrics.json`, and MCP tools/resources with zero-dependency validator (`scripts/check-schemas.mjs`).
 - Architecture Decision Records (`docs/adr/0001`–`0004`) documenting zero-dependency DAG boundaries, PPR+Submodular selection, fixed-point effect propagation, and 4-layer prompt-injection defense.
 - Multi-budget Pareto & soundness evaluation suite (`scripts/eval-pareto.mjs`, `docs/EVALUATION.md`) verifying 100% SHA-256 rehydration fidelity and 0% false-pure rate.
-- Acyclic 13-module `src/` architecture with DAG cycle checker (`scripts/check-cycles.mjs`) and JSDoc `checkJs` config (`tsconfig.check.json`).
 - CLI `--version` / `-v` flag (including `--version --json`) powered by unified `VICEM_VERSION` single source of truth.
 - Multi-language README support (`README.md` default English + 10 concise translations in `docs/i18n/`) with automated CI drift validator (`scripts/check-i18n.mjs`).
 - Benchmark regression gate (`scripts/bench-gate.mjs`), tag-driven release workflow (`.github/workflows/release.yml`), `.gitattributes` (`eol=lf`), and deterministic release sync script (`scripts/sync-release.mjs`).
@@ -17,7 +19,12 @@ This project adheres to [Semantic Versioning](https://semver.org/) and [Keep a C
 
 ### Changed
 - Unified hardcoded `1.3.0` / `1.4.0` version literals across `vicem.mjs`, `vicem-gui.mjs`, and `scripts/bench.mjs` to `VICEM_VERSION`.
-- Expanded `.github/workflows/ci.yml` to enforce OS × Node (`22.x`, `24.x`) test matrix, i18n parity, and NTR/CHR benchmark thresholds.
+- Expanded `.github/workflows/ci.yml` to enforce OS × Node (`22.x`, `24.x`) test matrix, DAG cycle check, i18n parity, JSON Schema contract check, NTR/CHR benchmark gate, and Pareto soundness gate.
+- Organized repository root by moving logos/screenshots/media into `assets/`, `AGENTS.snippet.md` & `links.html` into `docs/`, and 1-click setup launchers into `scripts/`.
+
+### Fixed
+- Resolved all 19 CodeQL security alerts (`#51`–`#70`): eliminated shell-mediated command execution (`cmd /c start`) and hardened `GitCollector.execGit` argument validation, plus replaced 9 polynomial-ReDoS patterns with linear-time ($O(n)$) scanners.
+- Resolved all Windows CI cross-platform path, `node --permission` sandbox, and LF/CRLF checksum compatibility issues across Node 22.x and 24.x.
 
 ## [1.4.1] - 2026-11-29
 

@@ -1,4 +1,4 @@
-<!-- vicem-i18n: lang=ja source=README.md version=1.4.1 -->
+<!-- vicem-i18n: lang=ja source=README.md version=1.5.0 -->
 # Vicem
 
 依存関係ゼロ・ネットワーク通信ゼロの AI エージェント向けコンテキスト圧縮・ハンドオフツール（CLI · MCP サーバー · ローカル GUI）。  
