@@ -302,3 +302,27 @@ test('v1.4.1 Soundness Patch: Multi-Hop Fixed-Point Cross-File Propagation & Con
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('v1.4.1 CLI: --version, -v, and --version --json print current package version', async () => {
+  const pkgVersion = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+
+  let out1 = '';
+  const res1 = await VicemApp.run(['--version'], { stdout: { write(s) { out1 += s; } } });
+  assert.equal(res1.exitCode, 0);
+  assert.equal(res1.mode, 'version');
+  assert.equal(res1.version, pkgVersion);
+  assert.equal(out1.trim(), `vicem v${pkgVersion}`);
+
+  let out2 = '';
+  const res2 = await VicemApp.run(['-v'], { stdout: { write(s) { out2 += s; } } });
+  assert.equal(res2.exitCode, 0);
+  assert.equal(res2.version, pkgVersion);
+  assert.equal(out2.trim(), `vicem v${pkgVersion}`);
+
+  let out3 = '';
+  const res3 = await VicemApp.run(['--version', '--json'], { stdout: { write(s) { out3 += s; } } });
+  assert.equal(res3.exitCode, 0);
+  const parsed = JSON.parse(out3.trim());
+  assert.equal(parsed.mode, 'version');
+  assert.equal(parsed.version, pkgVersion);
+});

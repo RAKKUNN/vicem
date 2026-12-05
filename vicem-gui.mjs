@@ -22,6 +22,7 @@ import { execSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import {
+  VICEM_VERSION,
   AtomicFs,
   HandoffService,
   NoiseGate,
@@ -3592,7 +3593,7 @@ export const HTML_PAGE = `<!DOCTYPE html>
         </div>
         <div class="brand-name-wrap">
           <span class="brand-name">Vicem</span>
-          <span class="brand-ver">v1.3.0</span>
+          <span class="brand-ver">v${VICEM_VERSION}</span>
         </div>
         <div class="ws-switcher-bar" id="ws-tabs"></div>
         <button class="add-ws-btn" id="btn-add-ws" onclick="toggleAddWorkspacePopover(event)" title="Open or add any project directory">

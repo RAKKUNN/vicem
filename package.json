@@ -20,12 +20,17 @@
     ".agents/skills/vicem/SKILL.md",
     "AGENTS.snippet.md",
     "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
     "SECURITY.md",
     "SHA256SUMS",
     "scripts/compat-smoke.mjs",
     "scripts/bench.mjs",
+    "scripts/bench-gate.mjs",
+    "scripts/check-i18n.mjs",
     "docs/COMPATIBILITY.md",
-    "docs/BENCHMARK.md"
+    "docs/BENCHMARK.md",
+    "docs/i18n"
   ],
   "homepage": "https://rakkunn.github.io/vicem/",
   "repository": {
@@ -34,10 +39,13 @@
   },
   "author": "Rakkunn",
   "scripts": {
-    "build": "node --check ./vicem.mjs && node --check ./vicem-gui.mjs && node --check ./scripts/bench.mjs",
+    "build": "node --check ./vicem.mjs && node --check ./vicem-gui.mjs && node --check ./scripts/bench.mjs && node --check ./scripts/bench-gate.mjs && node --check ./scripts/check-i18n.mjs && node --check ./scripts/sync-release.mjs",
     "start": "node ./vicem.mjs mcp-server",
     "test": "node --test --test-timeout=60000 test/*.test.mjs",
     "bench": "node ./scripts/bench.mjs",
+    "bench:gate": "node ./scripts/bench-gate.mjs",
+    "check:i18n": "node ./scripts/check-i18n.mjs",
+    "sync:release": "node ./scripts/sync-release.mjs",
     "doctor": "node ./vicem.mjs doctor",
     "guard": "node ./vicem.mjs guard",
     "stats": "node ./vicem.mjs stats",
