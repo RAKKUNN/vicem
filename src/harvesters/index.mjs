@@ -1302,9 +1302,9 @@ export class ClineHarvester extends SessionHarvester {
 
   findMatchingTask() {
     const tasksDir = this.getTasksDir();
-    if (!fs.existsSync(tasksDir)) return null;
     const matches = [];
     try {
+      if (!fs.existsSync(tasksDir)) return null;
       const dirs = fs.readdirSync(tasksDir, { withFileTypes: true }).slice(0, 50);
       for (const d of dirs) {
         if (!d.isDirectory()) continue;
@@ -1588,7 +1588,12 @@ export class SmartInferenceEngine {
     let bestHarvester = null;
 
     for (const h of harvesters) {
-      const mtime = await h.getProjectScopedLatestMtime();
+      let mtime = 0;
+      try {
+        mtime = await h.getProjectScopedLatestMtime();
+      } catch {
+        continue;
+      }
       if (mtime > bestMtime) {
         bestMtime = mtime;
         bestAgent = h.getAgentName();

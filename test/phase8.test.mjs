@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import childProcess from 'node:child_process';
 import {
   VicemApp,
@@ -208,19 +209,29 @@ test('Phase 8 - Node.js Permission Model Sandbox (`node --permission`) & SHA256S
       ],
       {
         cwd: tmpDir,
-        env: { ...process.env, HOME: tmpDir, NO_COLOR: '1' },
+        env: { ...process.env, HOME: tmpDir, USERPROFILE: tmpDir, APPDATA: tmpDir, LOCALAPPDATA: tmpDir, NO_COLOR: '1' },
         encoding: 'utf8',
       }
     );
     assert.equal(res.status, 0, `Permission model run failed: ${res.stderr}`);
     assert.ok(res.stdout.includes('[OK] [Vicem]'));
 
-    // Verify SHA256SUMS matches actual files
+    // Verify SHA256SUMS matches actual files (cross-platform: shasum or built-in crypto fallback)
     const shaCheck = childProcess.spawnSync('shasum', ['-a', '256', '-c', 'SHA256SUMS'], {
       cwd: path.resolve('.'),
       encoding: 'utf8',
     });
-    assert.equal(shaCheck.status, 0, `SHA256SUMS check failed: ${shaCheck.stdout} ${shaCheck.stderr}`);
+    if (shaCheck.error && shaCheck.error.code === 'ENOENT') {
+      const lines = fs.readFileSync(path.resolve('SHA256SUMS'), 'utf8').trim().split(/\r?\n/);
+      for (const line of lines) {
+        const m = line.match(/^([a-f0-9]{64})\s+(.+)$/);
+        assert.ok(m, `Malformed SHA256SUMS line: ${line}`);
+        const actual = crypto.createHash('sha256').update(fs.readFileSync(path.resolve(m[2]))).digest('hex');
+        assert.equal(actual, m[1], `SHA-256 mismatch for ${m[2]}`);
+      }
+    } else {
+      assert.equal(shaCheck.status, 0, `SHA256SUMS check failed: ${shaCheck.stdout} ${shaCheck.stderr}`);
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
