@@ -15,6 +15,7 @@
   <a href="https://mcpservers.org/servers/rakkunn/vicem"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org" /></a>
   <a href="https://www.npmjs.com/package/vicem-cli"><img src="https://img.shields.io/npm/v/vicem-cli?color=CB3837&label=npm%20(vicem-cli)" alt="npm vicem-cli" /></a>
   <a href="https://github.com/RAKKUNN/vicem/releases/tag/v1.5.0"><img src="https://img.shields.io/badge/release-v1.5.0-10B981" alt="Release v1.5.0" /></a>
+  <a href="https://github.com/RAKKUNN/vicem/actions/workflows/ci.yml"><img src="https://github.com/RAKKUNN/vicem/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/dependencies-0-3B82F6" alt="Zero Dependencies" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-F59E0B" alt="MIT License" /></a>
 </p>
@@ -235,7 +236,7 @@ node -e "console.log(JSON.parse(fs.readFileSync('package.json')).dependencies ??
 # 2. Verify SHA-256 checksums of all core artifacts
 shasum -a 256 -c SHA256SUMS
 
-# 3. Run the 781-test automated suite
+# 3. Run the 783-test automated suite
 node --test test/*.test.mjs
 ```
 
