@@ -24,6 +24,7 @@ const SYNC_FILES = [
   'SHA256SUMS',
   'CHANGELOG.md',
   'CONTRIBUTING.md',
+  '.gitattributes',
   'tsconfig.check.json',
   'AGENTS.snippet.md',
   'LICENSE',
