@@ -44,10 +44,10 @@
 
 <p align="center">
   <a href="https://rakkunn.github.io/vicem/assets/promo.mp4">
-    <img src="./assets/promo.gif" width="100%" alt="Vicem 15s Relay Promo — Diet the Context, Pass the Baton (Click for 1080p60 with sound)" />
+    <img src="./assets/promo.gif" width="100%" alt="Vicem saves Claude Code context to BATON.md so you can continue in Codex. Run npx -y vicem-cli codex." />
   </a>
   <br />
-  <sub>🎬 <strong>15s Relay Overview</strong> — <a href="https://rakkunn.github.io/vicem/assets/promo.mp4">Watch in 1080p60 with sound (MP4)</a> · <a href="https://rakkunn.github.io/vicem/docs/links.html">All Links &amp; Quick Copy</a></sub>
+  <sub>🎬 <strong>Switch agents. Keep context. · 15s</strong> — <a href="https://rakkunn.github.io/vicem/assets/promo.mp4">Watch in 1080p60 with sound (MP4)</a> · <a href="https://rakkunn.github.io/vicem/docs/links.html">All Links &amp; Quick Copy</a></sub>
 </p>
 
 ---
