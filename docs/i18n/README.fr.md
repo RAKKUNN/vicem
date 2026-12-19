@@ -1,5 +1,7 @@
 <!-- vicem-i18n: lang=fr source=README.md version=1.5.0 -->
 # Vicem
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-rakkunn-vicem-2aa76e9f/badge.svg)](https://www.tensorblock.co/mcp/servers/github-rakkunn-vicem-2aa76e9f)
+
 
 Outil sans dépendance et sans appel réseau pour compresser le contexte et transférer une session entre agents IA (CLI · serveur MCP · GUI locale).  
 Réduit de 85.6–92.4% les tokens nets effectifs et transfère `.vicem/BATON.md` entre Claude Code, Codex, Cursor, Windsurf, Gemini CLI et Antigravity IDE.

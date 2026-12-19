@@ -1,5 +1,7 @@
 <!-- vicem-i18n: lang=zh-TW source=README.md version=1.5.0 -->
 # Vicem
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-rakkunn-vicem-2aa76e9f/badge.svg)](https://www.tensorblock.co/mcp/servers/github-rakkunn-vicem-2aa76e9f)
+
 
 零相依套件、零網路呼叫的 AI 開發代理上下文壓縮與工作階段交接工具（CLI · MCP 伺服器 · 本地 GUI）。  
 可將進行中工作階段的淨有效 Token 減少 85.6–92.4%，並透過 `.vicem/BATON.md` 在 Claude Code、Codex、Cursor、Windsurf、Gemini CLI 與 Antigravity IDE 之間接續任務。

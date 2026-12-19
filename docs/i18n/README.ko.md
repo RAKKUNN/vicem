@@ -1,5 +1,7 @@
 <!-- vicem-i18n: lang=ko source=README.md version=1.5.0 -->
 # Vicem
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-rakkunn-vicem-2aa76e9f/badge.svg)](https://www.tensorblock.co/mcp/servers/github-rakkunn-vicem-2aa76e9f)
+
 
 Zero-dependency, zero-network AI 에이전트 컨텍스트 압축 및 세션 핸드오프 도구 (CLI · MCP 서버 · 로컬 GUI).  
 활성 코딩 세션의 순 유효 토큰을 85.6–92.4% 줄이고, `.vicem/BATON.md`로 Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Antigravity IDE 간 작업을 이어갑니다.
