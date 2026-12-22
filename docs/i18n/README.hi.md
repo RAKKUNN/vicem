@@ -1,5 +1,7 @@
 <!-- vicem-i18n: lang=hi source=README.md version=1.5.0 -->
 # Vicem
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-rakkunn-vicem-2aa76e9f/badge.svg)](https://www.tensorblock.co/mcp/servers/github-rakkunn-vicem-2aa76e9f)
+
 
 शून्य निर्भरता और शून्य नेटवर्क कॉल वाला AI एजेंट कॉन्टेक्स्ट संपीड़न और सत्र हैंडऑफ़ टूल (CLI · MCP सर्वर · लोकल GUI)।  
 यह सक्रिय कोडिंग सत्र के शुद्ध प्रभावी टोकन 85.6–92.4% कम करता है और `.vicem/BATON.md` के माध्यम से Claude Code, Codex, Cursor, Windsurf, Gemini CLI व Antigravity IDE के बीच कार्य आगे बढ़ाता है।
