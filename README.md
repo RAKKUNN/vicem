@@ -9,16 +9,19 @@
 # Vicem — Diet the Context, Pass the Baton
 
 <p align="left">
-  <a href="https://hol.org/guard/extensions/mcp.vicem"><img src="https://img.shields.io/badge/HOL_Guard%20|%20Vicem_Context_Baton_MCP-2E5AAC?logo=shield&logoColor=white" alt="Reviewed by HOL Guard" /></a>
-  <a href="https://glama.ai/mcp/servers/RAKKUNN/vicem"><img src="https://glama.ai/mcp/servers/RAKKUNN/vicem/badges/score.svg" alt="Vicem MCP server rated A on Glama" /></a>
-  <a href="https://mcp.so/servers/vicem"><img src="https://img.shields.io/badge/MCP.so-Listed-0F172A?logo=modelcontextprotocol&logoColor=white" alt="Listed on MCP.so" /></a>
-  <a href="https://mcpservers.org/servers/rakkunn/vicem"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org" /></a>
-  <a href="https://www.tensorblock.co/mcp/servers/github-rakkunn-vicem-2aa76e9f"><img src="https://mcp-index.tensorblock.co/v1/servers/github-rakkunn-vicem-2aa76e9f/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
   <a href="https://www.npmjs.com/package/vicem-cli"><img src="https://img.shields.io/npm/v/vicem-cli?color=CB3837&label=npm%20(vicem-cli)" alt="npm vicem-cli" /></a>
   <a href="https://github.com/RAKKUNN/vicem/releases/tag/v1.5.0"><img src="https://img.shields.io/badge/release-v1.5.0-10B981" alt="Release v1.5.0" /></a>
   <a href="https://github.com/RAKKUNN/vicem/actions/workflows/ci.yml"><img src="https://github.com/RAKKUNN/vicem/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/dependencies-0-3B82F6" alt="Zero Dependencies" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-F59E0B" alt="MIT License" /></a>
+</p>
+
+<p align="left">
+  <a href="https://hol.org/guard/extensions/mcp.vicem"><img src="https://img.shields.io/badge/HOL_Guard%20|%20Vicem_Context_Baton_MCP-2E5AAC?logo=shield&logoColor=white" alt="Reviewed by HOL Guard" /></a>
+  <a href="https://glama.ai/mcp/servers/RAKKUNN/vicem"><img src="https://glama.ai/mcp/servers/RAKKUNN/vicem/badges/score.svg" alt="Vicem MCP server rated A on Glama" /></a>
+  <a href="https://mcp.so/servers/vicem"><img src="https://img.shields.io/badge/MCP.so-Listed-0F172A?logo=modelcontextprotocol&logoColor=white" alt="Listed on MCP.so" /></a>
+  <a href="https://mcpservers.org/servers/rakkunn/vicem"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org" /></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-rakkunn-vicem-2aa76e9f"><img src="https://mcp-index.tensorblock.co/v1/servers/github-rakkunn-vicem-2aa76e9f/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 <!-- vicem-i18n-switcher:start -->
@@ -37,11 +40,14 @@
 </p>
 <!-- vicem-i18n-switcher:end -->
 
-> **Hit Claude Code's 5-hour quota mid-feature? Or watching Cursor / Codex slow to a crawl after 150k tokens of context rot?**
+> **Hit Claude Code's 5-hour quota mid-feature, or watching Cursor / Codex crawl after 150k tokens of context rot?**
 >
-> **Vicem** compacts your active coding session by **85.6–92.4% net effective tokens** ([Measured Eval](./docs/BENCHMARK.md) — via Personalized PageRank + Submodular context selection, deterministic AST code skeletonization with `[pure]` / `[effects: ...]` tags, and SHA-256-checked MCP rehydration), masks verbose `Bash`/`Read` tool outputs in real time (`PostToolUse`), and hands off a hardened `.vicem/BATON.md` across **Claude Code, Cursor, Codex CLI, Gemini CLI, Windsurf, Antigravity IDE, and Web AI** in 3 seconds — with **`0` npm dependencies** and **`0` network calls**.
+> **Vicem** keeps your coding agent fast and portable with **`0` npm dependencies** and **`0` network calls**:
+> - **85.6–92.4% Net Token Reduction** — Compacts active sessions via reversible AST skeletons and on-demand MCP rehydration ([Measured Eval](./docs/BENCHMARK.md)).
+> - **Real-Time Observation Masking** — Slims noisy `Bash`/`Read` tool outputs on the fly (`PostToolUse`) while archiving 100% lossless raw logs.
+> - **3-Second Agent Handoff** — Passes a hardened `.vicem/BATON.md` across Claude Code, Cursor, Codex CLI, Gemini CLI, Windsurf, Antigravity IDE, and Web AI.
 >
-> ⭐ **Tip:** Click **Star** (top-right) to bookmark this repo for the next time your coding agent hits a 5-hour quota limit or context rot.
+> ⭐ **Tip:** Click **Star** (top-right) to bookmark this repo for your next quota limit or context-rot rescue.
 
 <p align="center">
   <a href="https://rakkunn.github.io/vicem/assets/promo.mp4">
