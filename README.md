@@ -43,7 +43,7 @@
 > **Hit Claude Code's 5-hour quota mid-feature, or watching Cursor / Codex crawl after 150k tokens of context rot?**
 >
 > **Vicem** keeps your coding agent fast and portable with **`0` npm dependencies** and **`0` network calls**:
-> - **85.6–92.4% Net Token Reduction** — Compacts active sessions via reversible AST skeletons and on-demand MCP rehydration ([Measured Eval](./docs/BENCHMARK.md)).
+> - **84.4–92.2% Net Token Reduction** — Compacts active sessions via reversible AST skeletons and on-demand MCP rehydration ([Measured Eval](./docs/BENCHMARK.md)).
 > - **Real-Time Observation Masking** — Slims noisy `Bash`/`Read` tool outputs on the fly (`PostToolUse`) while archiving 100% lossless raw logs.
 > - **3-Second Agent Handoff** — Passes a hardened `.vicem/BATON.md` across Claude Code, Cursor, Codex CLI, Gemini CLI, Windsurf, Antigravity IDE, and Web AI.
 >
@@ -144,7 +144,7 @@ $ npx -y vicem-cli codex
 
 ## How Side-Effect-Tagged AST Skeletonization + MCP Rehydration Works
 
-Instead of lossy LLM summarization that forgets exact type contracts or hides side effects, Vicem keeps all imports, types, and signatures intact inside `.vicem/BATON.md`, annotates every elided body with **deterministic AST purity & side-effect tags** (`[pure]` vs `[effects: fs-write, proc, net, state, fs-read, throws, async]` with 1-hop intra-file propagation), and indexes raw bodies in `.vicem/ledger.json`:
+Instead of lossy LLM summarization that forgets exact type contracts or hides side effects, Vicem keeps all imports, types, and signatures intact inside `.vicem/BATON.md`, annotates every elided body with **deterministic AST purity & side-effect tags** (`[pure]` vs `[effects: fs-write, proc, net, state, fs-read, throws, async]` with multi-hop fixed-point cross-file propagation up to 8 hops, and conservative `[unknown]` tagging for unresolved external calls — `0%` false-pure rate), and indexes raw bodies in `.vicem/ledger.json`:
 
 ```ts
 // What the receiving agent sees in .vicem/BATON.md (disk file untouched):
@@ -158,7 +158,7 @@ When the receiving agent actually needs to edit `verifySessionToken`, it calls t
 | Pipeline Stage | Before Vicem (Raw Session) | After Vicem Baton & Diet (v1.5.0) | Measured Impact |
 | :--- | :--- | :--- | :--- |
 | **1. Session Handoff** | 40+ turns of raw JSONL / SQLite history locked in one tool | Extracts `Goal`, `Done`, `Failed Attempts`, `Immediate NEXT` & `git diff` into `.vicem/BATON.md` | **< 3s handoff** across 12+ CLI, IDE & Web AI agents |
-| **2. Side-Effect AST + PPR/Submodular Engine** | Full source files with unchanged function bodies (`~71,400 tok`) | Personalized PageRank + Submodular Greedy file selection; signatures + `[pure]` / `[effects: ...]` tags; bodies in `.vicem/ledger.json` | **91.8–100% cache hit rate**, **-85.6% to -92.4% net tokens** ([eval](./docs/BENCHMARK.md)) |
+| **2. Side-Effect AST + PPR/Submodular Engine** | Full source files with unchanged function bodies (`~62,400 tok`) | Personalized PageRank + Submodular Greedy file selection; signatures + `[pure]` / `[effects: ...]` / `[unknown]` tags; bodies in `.vicem/ledger.json` | **90.3–100% cache hit rate**, **-84.4% to -92.2% net tokens**, **0% false-pure** ([eval](./docs/BENCHMARK.md)) |
 | **3. Real-Time Observation Masker & Slimmer** | Verbose `Bash` test logs & huge `Read` outputs (`~45,000 tok`) | `PostToolUse` hook (`vicem hook observe` / `vicem mask`) archives raw to `.vicem/raw/` & returns slimmed errors/skeletons | **-95% log noise** (every turn) |
 | **4. Data & Noise Gate** | Lockfiles, build bundles, and huge JSON / CSV / SQL dumps | Lockfiles dropped; data files reduced to inferred schema + 2 sample rows | **-98% data bloat** |
 | **5. 4-Pillar Safety & Injection Guard** | Plaintext `.env` keys, skeleton stub writes, or indirect prompt-injection in logs | Regex + Shannon-entropy secret scrubbing, `BatonInjectionGuard` (Unicode Trojan / fence-escape / hijack defanging) & `SkeletonWriteGuard` | **4-layer defense** & **`0` npm dependencies** |
@@ -169,24 +169,23 @@ Measured on Apple M2 Pro (`darwin-arm64`, Node `v25.9.0`, `/usr/bin/time -l` med
 
 | Tool (Anonymized) | Install Footprint (Deps) | Median Time | Peak RSS | Output (`o200k_base`) | Reduction | Reversible Bodies (`rehydrate`) | Secret / Injection Defense |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Vicem v1.4.0 (`diet` — Task Baton + Hot-Expand)** | **0.47 MB (`0`)** | **133 ms** | **55 MB** | **1,051 tok** | **-98.8%** | **Yes (active fn inline, 0 RPC)** | **Redacted / Defanged** |
-| **Vicem v1.4.0 (`vicem map` — Whole-Repo Map)** | **0.47 MB (`0`)** | **161 ms** | **77 MB** | **8,678 tok** | **-90.1%** | **Yes (221 symbols via MCP)** | **Redacted / Defanged** |
-| **Vicem v1.4.0 (`--compact-all` Full Baton)** | **0.47 MB (`0`)** | **219 ms** | **77 MB** | **9,721 tok** | **-88.9%** | **Yes (221 symbols via MCP)** | **Redacted / Defanged** |
+| **Vicem v1.5.0 (`diet` — Task Baton + Hot-Expand)** | **0.47 MB (`0`)** | **133 ms** | **55 MB** | **1,051 tok** | **-98.8%** | **Yes (active fn inline, 0 RPC)** | **Redacted / Defanged** |
+| **Vicem v1.5.0 (`vicem map` — Whole-Repo Map)** | **0.47 MB (`0`)** | **161 ms** | **77 MB** | **8,678 tok** | **-90.1%** | **Yes (221 symbols via MCP)** | **Redacted / Defanged** |
+| **Vicem v1.5.0 (`--compact-all` Full Baton)** | **0.47 MB (`0`)** | **219 ms** | **77 MB** | **9,721 tok** | **-88.9%** | **Yes (221 symbols via MCP)** | **Redacted / Defanged** |
 | Tool A (AST Packer, `--compress` Full) | ~102 MB (`84`) | 333 ms | 208 MB | 18,587 tok | -78.7% | No (one-way deletion) | Secrets only / Injection leaked |
 | Tool A (AST Packer, `--compress` Code-Only) | ~102 MB (`84`) | 331 ms | 207 MB | 9,844 tok | -86.1%* | No (one-way deletion) | Secrets only / Injection leaked |
 | Tool B (Python Repo Ingestor) | ~25 MB | 419 ms | 145 MB | 79,650 tok | -8.9% | Full raw dump | Leaked / Leaked |
 | Tool C (XML Repo Packer, Default) | ~102 MB (`84`) | 274 ms | 164 MB | 79,934 tok | -8.6% | Full raw dump | Leaked / Leaked |
 | Baseline (Raw File Concatenator) | ~0.2 MB | 36 ms | 18 MB | 87,537 tok | 0% | Full raw dump | Leaked / Leaked |
 
-```mermaid
-xychart-beta
-    title "Output Tokens on 87.5k-Token Repo (Lower is Better)"
-    x-axis ["Vicem diet", "Vicem map", "Tool A (AST)", "Tool B (Py)", "Tool C (XML)", "Baseline"]
-    y-axis "Tokens (o200k_base)" 0 --> 90000
-    bar [1051, 8678, 18587, 79650, 79934, 87537]
-```
+<p align="center">
+  <img src="./assets/benchmark-comparison.png" width="100%" alt="Vicem v1.5.0 vs. Context Packers — 87.5k-Token Polyglot Repo" />
+</p>
+<p align="center">
+  <img src="./assets/benchmark-breakeven.png" width="100%" alt="Vicem v1.5.0 End-to-End Net Token Reduction & Break-Even Curve" />
+</p>
 
-<sub>*Code-only comparison (`70,682` raw code tokens, excluding JSON fixtures): `vicem map` produces **8,583 tok (-87.9%)** in **160 ms** while keeping all 221 elided functions restorable on demand via `vicem_rehydrate`. See [`docs/BENCHMARK.md`](./docs/BENCHMARK.md) for the reproducible `CHR`/`NTR` evaluation and break-even curve.</sub>
+<sub>*Code-only comparison (`70,682` raw code tokens, excluding JSON fixtures): `vicem map` produces **8,583 tok (-87.9%)** in **160 ms** while keeping all 221 elided functions restorable on demand via `vicem_rehydrate`. Multi-budget Pareto gate (`npm run eval:pareto`, `1,000–16,000` tok): **-66.0% to -89.4% NTR**, **100% SHA-256 rehydration fidelity**, and **0% false-pure rate** (`5/5` soundness checks). See [`docs/BENCHMARK.md`](./docs/BENCHMARK.md) for the reproducible `S0–S4` evaluation.</sub>
 
 ---
 

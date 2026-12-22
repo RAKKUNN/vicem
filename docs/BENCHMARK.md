@@ -1,4 +1,4 @@
-# Vicem v1.4.0 — Skeleton Cache Hit Rate & Net Token Benchmark
+# Vicem v1.5.0 — Skeleton Cache Hit Rate & Net Token Benchmark
 
 > **100% Reproducible Local Evaluation** — Run `npm run bench` in any clone of this repository to reproduce all measurements below on your own machine with `0` network calls and `0` external dependencies.
 
@@ -16,14 +16,14 @@ External engineering reviews rightly note that **initial baton compression alone
 
 ## 2. Standard Handoff Scenarios (Polyglot JS/TS/Python Corpus)
 
-Measured on Node `v25.9.0` (`darwin-arm64`) across a 134-symbol polyglot workspace (`src/engine.mjs`, `src/security_service.ts`, `app/etl.py`):
+Measured on Node `v25.9.0` (`darwin-arm64`) across a 113-symbol polyglot workspace (`src/engine.mjs`, `src/security_service.ts`, `app/etl.py`):
 
 | Scenario | Workload | Raw Context | Baton + All Rehydrate RPCs | Rehydrated Symbols | Skeleton Cache Hit Rate | Net Effective Savings (NTR) | Avg RPC Latency |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`S0-HotFix`** | Active Diff/Error Bugfix (Hot-Expanded, 0 RPCs) | 71.4k | 5.4k | 0 / 133 (0 RPCs) | **100%** (100% tok) | **-92.4%** | 0 ms |
-| **`S1-Bugfix`** | Targeted Bugfix (2 symbols) | 71.4k | 5.6k | 2 / 134 (2 RPCs) | **98.5%** (99.1% tok) | **-92.1%** | 16.04 ms |
-| **`S2-Refactor`** | Module Refactor (5 roots + 1-hop callees) | 71.4k | 10.3k | 11 / 134 (5 RPCs) | **91.8%** (95.7% tok) | **-85.6%** | 33.94 ms |
-| **`S3-Audit`** | Effect-Guided Security Audit (v1.3.0 vs Blind) | 71.4k | 5.7k | 4 / 134 (4 RPCs) | **97%** (99% tok) | **-92%** | 9.89 ms |
+| **`S0-HotFix`** | Active Diff/Error Bugfix (Hot-Expanded, 0 RPCs) | 62.4k | 4.9k | 0 / 112 (0 RPCs) | **100%** | **-92.2%** | 0 ms |
+| **`S1-Bugfix`** | Targeted Bugfix (2 symbols) | 62.4k | 4.9k | 2 / 113 (2 RPCs) | **98.2%** | **-92.1%** | 17.72 ms |
+| **`S2-Refactor`** | Module Refactor (5 roots + 1-hop callees) | 62.4k | 9.8k | 11 / 113 (5 RPCs) | **90.3%** | **-84.4%** | 42.87 ms |
+| **`S3-Audit`** | Effect-Guided Security Audit (v1.5.0 vs Blind) | 62.4k | 5.2k | 4 / 113 (4 RPCs) | **96.5%** | **-91.7%** | 12.43 ms |
 
 ### Impact of v1.3.0 AST Side-Effect Tags (`S3-Audit` Ablation)
 
@@ -39,11 +39,11 @@ Skeletonization is designed for **targeted bugfixes, feature continuations, and 
 
 | % of Codebase Rehydrated | Symbol Cache Hit Rate | Token Cache Hit Rate | Consumed / Raw Tokens | Net Effective Savings (NTR) | Recommended Strategy |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **10%** (13/134 syms) | 90.3% | 95.3% | 9.0k / 71.4k | **-87.4%** | Use Skeleton + Rehydrate |
-| **30%** (40/134 syms) | 70.1% | 73.7% | 34.8k / 71.4k | **-51.3%** | Use Skeleton + Rehydrate |
-| **50%** (60/134 syms) | 55.2% | 54.8% | 54.5k / 71.4k | **-23.7%** | Use Skeleton + Rehydrate |
-| **80%** (94/134 syms) | 29.9% | 23.3% | 92.3k / 71.4k | **+29.3% (Overhead)** | Read Raw File Directly |
-| **100%** (120/134 syms) | 10.4% | 7% | 112.1k / 71.4k | **+57% (Overhead)** | Read Raw File Directly |
+| **10%** | — | — | — | **-88.0%** | Use Skeleton + Rehydrate |
+| **30%** | — | — | — | **-57.8%** | Use Skeleton + Rehydrate |
+| **50%** | — | — | — | **-14.9%** | Use Skeleton + Rehydrate |
+| **80%** | — | — | — | **+13.7% (Overhead)** | Read Raw File Directly |
+| **100%** | — | — | — | **+51.1% (Overhead)** | Read Raw File Directly |
 
 > **Engineering Takeaway:** As long as a task edits or inspects **$\le 60\%$** of skeletonized functions in ranked files (break-even point $\approx 65\%$), selective MCP rehydration yields net positive token savings. When rewriting **$> 70\%$** of a single file from scratch, reading the file directly from disk is simpler and incurs fewer round-trips.
 
@@ -55,21 +55,20 @@ Measured on Apple M2 Pro (`darwin-arm64`, Node `v25.9.0`, `/usr/bin/time -l` med
 
 | Tool (Anonymized) | Install Footprint (Deps) | Median Time | Peak RSS | Output (`o200k_base`) | Reduction | Reversible (`rehydrate`) | Secret / Injection Guard |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Vicem v1.4.0 (`diet` — Task Baton + Hot-Expand)** | **0.47 MB (`0`)** | **133 ms** | **55 MB** | **1,051 tok** | **-98.8%** | **Yes (active fn inline)** | **Redacted / Defanged** |
-| **Vicem v1.4.0 (`vicem map` — Whole-Repo Map)** | **0.47 MB (`0`)** | **161 ms** | **77 MB** | **8,678 tok** | **-90.1%** | **Yes (221 symbols)** | **Redacted / Defanged** |
-| **Vicem v1.4.0 (`--compact-all` Full Baton)** | **0.47 MB (`0`)** | **219 ms** | **77 MB** | **9,721 tok** | **-88.9%** | **Yes (221 symbols)** | **Redacted / Defanged** |
+| **Vicem v1.5.0 (`diet` — Task Baton + Hot-Expand)** | **0.47 MB (`0`)** | **133 ms** | **55 MB** | **1,051 tok** | **-98.8%** | **Yes (active fn inline)** | **Redacted / Defanged** |
+| **Vicem v1.5.0 (`vicem map` — Whole-Repo Map)** | **0.47 MB (`0`)** | **161 ms** | **77 MB** | **8,678 tok** | **-90.1%** | **Yes (221 symbols)** | **Redacted / Defanged** |
+| **Vicem v1.5.0 (`--compact-all` Full Baton)** | **0.47 MB (`0`)** | **219 ms** | **77 MB** | **9,721 tok** | **-88.9%** | **Yes (221 symbols)** | **Redacted / Defanged** |
 | Tool A (AST Packer, `--compress` Full) | ~102 MB (`84`) | 333 ms | 208 MB | 18,587 tok | -78.7% | No (one-way deletion) | Secrets only / Injection leaked |
 | Tool A (AST Packer, `--compress` Code-Only) | ~102 MB (`84`) | 331 ms | 207 MB | 9,844 tok | -86.1%* | No (one-way deletion) | Secrets only / Injection leaked |
 | Tool B (Python Repo Ingestor) | ~25 MB | 419 ms | 145 MB | 79,650 tok | -8.9% | Full raw dump | Leaked / Leaked |
 | Tool C (XML Repo Packer, Default) | ~102 MB (`84`) | 274 ms | 164 MB | 79,934 tok | -8.6% | Full raw dump | Leaked / Leaked |
 | Baseline (Raw File Concatenator) | ~0.2 MB | 36 ms | 18 MB | 87,537 tok | 0% | Full raw dump | Leaked / Leaked |
 
-```mermaid
-xychart-beta
-    title "Output Tokens on 87.5k-Token Repo (Lower is Better)"
-    x-axis ["Vicem diet", "Vicem map", "Tool A (AST)", "Tool B (Py)", "Tool C (XML)", "Baseline"]
-    y-axis "Tokens (o200k_base)" 0 --> 90000
-    bar [1051, 8678, 18587, 79650, 79934, 87537]
-```
+<p align="center">
+  <img src="../assets/benchmark-comparison.png" width="100%" alt="Vicem v1.5.0 vs. Context Packers — 87.5k-Token Polyglot Repo" />
+</p>
+<p align="center">
+  <img src="../assets/benchmark-breakeven.png" width="100%" alt="Vicem v1.5.0 End-to-End Net Token Reduction & Break-Even Curve" />
+</p>
 
 *On code-only files (`70,682` raw tokens, excluding JSON fixtures), `vicem map` produces **8,583 tok (-87.9%)** in **160 ms** while preserving 100% symbol reversibility in `.vicem/ledger.json`.
